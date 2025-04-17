@@ -1,0 +1,445 @@
+/* Styling untuk halaman persetujuan penghuni kos */
+
+/* Styling untuk tabel responsif */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Card & Statistik */
+.card-stats {
+    transition: all 0.3s ease;
+}
+
+.card-stats:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Styling tabel pada layar kecil */
+@media (max-width: 768px) {
+    .table-responsive {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .card-body {
+        padding: 1rem 0.5rem;
+    }
+
+    .table th, .table td {
+        white-space: nowrap;
+    }
+
+    /* Tampilan tombol filter pada layar kecil */
+    .filter-buttons {
+        margin-top: 0.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    /* Satu kolom penuh untuk filter pada layar sangat kecil */
+    @media (max-width: 640px) {
+        .filter-form .grid {
+            grid-template-columns: 1fr;
+        }
+    }
+}
+
+/* Badge status */
+.badge {
+    font-size: 0.85rem;
+    padding: 0.35em 0.65em;
+}
+
+/* Tombol aksi */
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+}
+
+/* Modal styling */
+#detailModal {
+    transition: opacity 0.3s ease;
+}
+
+#detailModal.hidden {
+    display: none;
+}
+
+#detailModal.loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border: 4px solid rgba(0, 0, 0, 0.1);
+    border-left-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Fix untuk scrollbar yang muncul saat modal dibuka */
+body.overflow-hidden {
+    overflow: hidden;
+    padding-right: 15px; /* Kompensasi untuk scrollbar yang menghilang */
+}
+
+.overflow-y-auto {
+    overflow-y: auto;
+}
+
+/* Baris tabel dengan warna berbeda */
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 0, 0, 0.03);
+}
+
+/* Efek hover baris tabel */
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 0, 0, 0.075);
+}
+
+/* Filter container */
+.filter-container {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border-radius: 0.25rem;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+}
+
+/* Pagination styling */
+.pagination {
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.page-link {
+    color: #0d6efd;
+}
+
+.page-link:hover {
+    color: #0a58ca;
+}
+
+/* Tambahan untuk responsif */
+.overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+/* Style untuk scrollbar pada webkit browsers */
+.overflow-x-auto::-webkit-scrollbar {
+    height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 3px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Tombol wrapping pada layar kecil */
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+/* Grid responsif tambahan */
+@media (max-width: 480px) {
+    .grid-cols-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .px-4 {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    /* Penyesuaian modal pada layar sangat kecil */
+    #detailModal .relative {
+        max-width: 100%;
+        margin: 0.5rem;
+    }
+}
+
+/* Tombol responsif */
+.inline-flex {
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 400px) {
+    .inline-flex svg {
+        display: none;
+    }
+}
+
+/* Styling untuk bukti pengajuan */
+#conversation-proof-container a,
+#payment-proof-container a {
+    margin-bottom: 0.5rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+#conversation-proof-container a:hover,
+#payment-proof-container a:hover {
+    transform: translateY(-2px);
+}
+
+/* Styling untuk bukti pengajuan - galeri gambar */
+.proof-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    padding: 5px;
+}
+
+.proof-item {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    background-color: #f3f4f6;
+}
+
+.proof-item:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    z-index: 10;
+}
+
+.proof-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.proof-item::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.proof-item:hover::after {
+    opacity: 1;
+}
+
+.proof-item.proof-error {
+    border: 1px dashed #d1d5db;
+}
+
+.no-proof-item {
+    grid-column: 1 / -1;
+    padding: 12px;
+    text-align: center;
+    color: #6b7280;
+    background-color: #f9fafb;
+    border-radius: 8px;
+    border: 1px dashed #d1d5db;
+}
+
+/* Image Viewer Modal */
+.image-viewer-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    z-index: 1100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.image-viewer-modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.image-viewer-content {
+    position: relative;
+    max-width: 90%;
+    max-height: 90vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.image-viewer-content img {
+    max-width: 100%;
+    max-height: 90vh;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s ease;
+}
+
+.image-viewer-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    color: white;
+    background-color: rgba(0, 0, 0, 0.5);
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    z-index: 1110;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    line-height: 1;
+    transition: background-color 0.2s;
+}
+
+.image-viewer-close:hover {
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+/* Tombol navigasi */
+.image-viewer-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 24px;
+    z-index: 1110;
+}
+
+.image-viewer-nav:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+}
+
+.image-viewer-prev {
+    left: 20px;
+}
+
+.image-viewer-next {
+    right: 20px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .proof-gallery {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    }
+
+    .image-viewer-content {
+        max-width: 95%;
+    }
+
+    .image-viewer-nav {
+        width: 40px;
+        height: 40px;
+        font-size: 20px;
+    }
+
+    .image-viewer-prev {
+        left: 10px;
+    }
+
+    .image-viewer-next {
+        right: 10px;
+    }
+}
+
+@media (max-width: 640px) {
+    .proof-gallery {
+        grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+    }
+
+    .image-viewer-nav {
+        position: fixed;
+        bottom: 20px;
+        top: auto;
+        transform: none;
+    }
+
+    .image-viewer-prev {
+        left: calc(50% - 60px);
+    }
+
+    .image-viewer-next {
+        right: calc(50% - 60px);
+    }
+
+    .image-viewer-close {
+        top: 10px;
+        right: 10px;
+        width: 35px;
+        height: 35px;
+        font-size: 24px;
+    }
+}
+
+/* Animasi saat pergantian gambar */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes zoomIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+#imageViewer {
+    animation: zoomIn 0.3s ease;
+}

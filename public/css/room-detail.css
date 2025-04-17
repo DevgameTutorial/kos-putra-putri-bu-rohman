@@ -1,0 +1,46 @@
+/* Styling untuk halaman detail kamar */
+
+/* Thumbnail gallery */
+.thumbnail-item {
+    transition: all 0.2s ease-in-out;
+}
+
+.thumbnail-item:hover {
+    opacity: 0.9;
+    transform: scale(1.05);
+}
+
+/* Foto utama */
+#mainPhotoContainer {
+    position: relative;
+}
+
+#mainPhoto {
+    transition: transform 0.3s ease;
+}
+
+/* Responsif untuk perangkat mobile */
+@media (max-width: 768px) {
+    #mainPhotoContainer {
+        height: 300px;
+    }
+}
+
+/* Styling untuk fasilitas */
+.facility-tag {
+    transition: background-color 0.3s ease;
+}
+
+.facility-tag:hover {
+    background-color: #e5e7eb;
+}
+
+/* Animasi untuk pergantian foto */
+.fade-in {
+    animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

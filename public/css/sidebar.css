@@ -1,0 +1,31 @@
+/* Custom styles for sidebar */
+.sidebar-active {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 0.375rem;
+}
+
+/* Mobile menu toggle */
+.mobile-menu-button {
+    display: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .mobile-menu-button {
+        display: block;
+    }
+
+    .sidebar-hidden {
+        transform: translateX(-100%);
+    }
+
+    .sidebar-visible {
+        transform: translateX(0);
+    }
+
+    aside {
+        position: fixed;
+        z-index: 50;
+        transition: transform 0.3s ease-in-out;
+    }
+}

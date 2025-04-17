@@ -1,0 +1,131 @@
+/* Custom CSS for Kos Putra Putri Bu Rohman Landing Page */
+
+/* Scroll smooth behavior */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Navbar */
+header {
+    transition: all 0.3s ease;
+}
+
+header.scrolled {
+    background-color: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Hero section with overlay */
+#beranda {
+    position: relative;
+    background-image: linear-gradient(rgba(37, 99, 235, 0.9), rgba(37, 99, 235, 0.8)), url('/images/hero-bg.jpg');
+    background-size: cover;
+    background-position: center;
+}
+
+/* Fasilitas card hover effect */
+.facility-card {
+    transition: transform 0.3s ease;
+}
+
+.facility-card:hover {
+    transform: translateY(-5px);
+}
+
+/* Testimonial cards */
+.testimonial-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.testimonial-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Star rating */
+.star-rating {
+    color: #FBBF24;
+}
+
+/* Form inputs */
+input:focus, textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+
+/* Button hover animations */
+.btn-primary {
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Custom animation for facility icons */
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.facility-icon:hover {
+    animation: pulse 1.5s infinite;
+}
+
+/* Room availability tag animations */
+.availability-tag {
+    transition: all 0.3s ease;
+}
+
+.availability-tag:hover {
+    transform: scale(1.05);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    h1 {
+        font-size: 2.25rem !important;
+    }
+
+    h2 {
+        font-size: 1.875rem !important;
+    }
+}
+
+/* Section dividers */
+.section-divider {
+    position: relative;
+    height: 60px;
+    background-color: #fff;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 70%);
+    margin-top: -60px;
+}
+
+/* Contact form shadow effect */
+.contact-form {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Footer styling */
+footer a {
+    color: #9CA3AF;
+    transition: color 0.3s ease;
+}
+
+footer a:hover {
+    color: #F9FAFB;
+}
