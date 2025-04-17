@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class ProfileController extends Controller
 {
@@ -250,5 +251,47 @@ class ProfileController extends Controller
         $file->move(dirname($absolutePath), basename($absolutePath));
 
         return $relativePath;
+    }
+
+    /**
+     * Mencetak informasi profil pengguna ke PDF
+     *
+     * @param  int  $userId
+     * @return \Illuminate\Http\Response
+     */
+    public function printProfile(Request $request, $userId = null)
+    {
+        // Jika userId tidak disediakan, gunakan ID pengguna yang sedang login
+        if (!$userId) {
+            $userId = Auth::id();
+        } else {
+            // Verifikasi apakah pengguna saat ini berhak melihat profil pengguna lain
+            if (Auth::id() != $userId && Auth::user()->grant_access != 'admin' && Auth::user()->grant_access != 'superadmin') {
+                return redirect()->route('profile')->with('error', 'Anda tidak memiliki akses untuk mencetak profil pengguna lain');
+            }
+        }
+
+        // Cari user yang ingin dicetak
+        $user = User::with('profile')->findOrFail($userId);
+
+        // Jika user tidak ditemukan, redirect kembali dengan pesan error
+        if (!$user) {
+            return redirect()->back()->with('error', 'Pengguna tidak ditemukan');
+        }
+
+        // Pastikan user memiliki profil
+        $profile = $user->profile ?? UserProfile::firstOrCreate(['user_id' => $userId]);
+
+        // Buat PDF menggunakan template Blade yang ada
+        $pdf = PDF::loadView('anyone-layouts.print-profile', [
+            'user' => $user,
+            'profile' => $profile
+        ]);
+
+        // Set paper size dan orientation
+        $pdf->setPaper('A4', 'portrait');
+
+        // Download PDF dengan nama yang sesuai
+        return $pdf->download('Profil_' . $user->fullname . '.pdf');
     }
 }

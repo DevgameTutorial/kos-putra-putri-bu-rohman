@@ -48,6 +48,7 @@ Route::get('/rooms/{id}', [RoomDetailController::class, 'show'])->name('anyone.r
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profile/print/{userId?}', [ProfileController::class, 'printProfile'])->name('profile.print');
 
     // Resident Application Routes
     Route::get('/resident-application', [ResidentApplicationController::class, 'index'])->name('resident.application.index');

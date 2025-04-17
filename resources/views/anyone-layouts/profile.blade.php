@@ -11,11 +11,20 @@
             @endif
         </h1>
 
-        @if(isset($viewOnly) && $viewOnly)
-            <a href="{{ url()->previous() }}" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded">
-                <i class="fas fa-arrow-left mr-2"></i> Kembali
-            </a>
-        @endif
+        <div class="flex space-x-3">
+            @if(isset($viewOnly) && $viewOnly)
+                <a href="{{ route('profile.print', ['userId' => $user->id]) }}" target="_blank" class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded">
+                    <i class="fas fa-print mr-2"></i> Cetak
+                </a>
+                <a href="{{ url()->previous() }}" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded">
+                    <i class="fas fa-arrow-left mr-2"></i> Kembali
+                </a>
+            @else
+                <a href="{{ route('profile.print', ['userId' => Auth::id()]) }}" target="_blank" class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded">
+                    <i class="fas fa-print mr-2"></i> Cetak
+                </a>
+            @endif
+        </div>
     </div>
 
     @if(session('success'))
