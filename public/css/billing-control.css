@@ -1,0 +1,99 @@
+/* Gaya untuk halaman billing-control */
+
+/* Gaya untuk badge status */
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+}
+
+.status-paid {
+    background-color: rgba(5, 150, 105, 0.1);
+    color: rgb(5, 150, 105);
+}
+
+.status-unpaid {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: rgb(239, 68, 68);
+}
+
+.status-none {
+    background-color: rgba(156, 163, 175, 0.1);
+    color: rgb(107, 114, 128);
+}
+
+/* Gaya untuk tabel */
+.bill-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.bill-table thead {
+    background-color: #f9fafb;
+}
+
+.bill-table th {
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    color: #374151;
+    text-align: left;
+}
+
+.bill-table td {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.bill-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.bill-table tbody tr:hover {
+    background-color: #f9fafb;
+}
+
+/* Gaya untuk tombol aksi */
+.btn-action {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+}
+
+.btn-edit {
+    color: #2563eb;
+}
+
+.btn-edit:hover {
+    color: #1e40af;
+    background-color: rgba(37, 99, 235, 0.1);
+}
+
+.btn-delete {
+    color: #dc2626;
+}
+
+.btn-delete:hover {
+    color: #b91c1c;
+    background-color: rgba(220, 38, 38, 0.1);
+}
+
+/* Responsive styling */
+@media (max-width: 768px) {
+    .bill-table {
+        display: block;
+        overflow-x: auto;
+    }
+
+    .bill-table th,
+    .bill-table td {
+        white-space: nowrap;
+    }
+}

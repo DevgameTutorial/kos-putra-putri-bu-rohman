@@ -15,6 +15,8 @@ use App\Http\Controllers\GuestDashboardController;
 use App\Http\Controllers\ResidentAprovalController;
 use App\Http\Controllers\ResidentDashboardController;
 use App\Http\Controllers\ResidentRoomInformationController;
+use App\Http\Controllers\BillingControlController;
+use App\Http\Controllers\BillingManageController;
 
 Route::get('/', [LandingPagesController::class, 'index']);
 
@@ -93,6 +95,16 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::get('/payment-management', function() {
         return view('admin-layouts.payment-management');
     })->name('admin.payment-management');
+
+    // Route untuk Billing Control
+    Route::get('/billing', [BillingControlController::class, 'index'])->name('admin.billing.control');
+    Route::get('/billing/manage/{residentId}', [BillingControlController::class, 'showDetail'])->name('admin.billing.manage');
+    Route::post('/billing/create', [BillingControlController::class, 'createBill'])->name('admin.billing.create');
+    Route::put('/billing/{billId}/update', [BillingControlController::class, 'updateBill'])->name('admin.billing.update');
+    Route::delete('/billing/{billId}/delete', [BillingControlController::class, 'deleteBill'])->name('admin.billing.delete');
+
+    // Route untuk melihat profil pengguna lain
+    Route::get('/user/profile/{userId}', [ProfileController::class, 'viewUserProfile'])->name('admin.user.profile');
 });
 
 // Password Reset Routes (belum diimplementasikan)
