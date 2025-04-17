@@ -64,7 +64,7 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="#" class="flex items-center p-3 rounded-lg hover:bg-blue-600 transition-colors">
+                                <a href="{{ route('admin.billing.control') }}" class="flex items-center p-3 rounded-lg hover:bg-blue-600 transition-colors">
                                     <i class="fas fa-money-bill-wave mr-3 w-5 text-center"></i>
                                     <span>Pembayaran & Tagihan penghuni</span>
                                 </a>

@@ -149,4 +149,54 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // Setup modal gambar
+    setupImageModal();
 });
+
+// Fungsi untuk membuka modal gambar - dibuat global agar bisa dipanggil dari atribut onclick pada HTML
+window.openImageModal = function(imageUrl, title) {
+    const modalImage = document.getElementById('modalImage');
+    const imageModalTitle = document.getElementById('imageModalTitle');
+    const imageModal = document.getElementById('imageModal');
+
+    if (modalImage && imageModalTitle && imageModal) {
+        modalImage.src = imageUrl;
+        imageModalTitle.textContent = title;
+        imageModal.classList.remove('hidden');
+        imageModal.classList.add('flex');
+        document.body.style.overflow = 'hidden'; // Mencegah scrolling pada body
+    }
+};
+
+// Fungsi untuk menutup modal gambar - dibuat global agar bisa dipanggil dari atribut onclick pada HTML
+window.closeImageModal = function() {
+    const imageModal = document.getElementById('imageModal');
+
+    if (imageModal) {
+        imageModal.classList.remove('flex');
+        imageModal.classList.add('hidden');
+        document.body.style.overflow = ''; // Mengembalikan scrolling pada body
+    }
+};
+
+// Setup event listener untuk modal gambar
+function setupImageModal() {
+    const imageModal = document.getElementById('imageModal');
+
+    if (imageModal) {
+        // Event listener untuk menutup modal dengan tombol Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                window.closeImageModal();
+            }
+        });
+
+        // Event listener untuk menutup modal dengan klik di luar gambar
+        imageModal.addEventListener('click', function(event) {
+            if (event.target === this) {
+                window.closeImageModal();
+            }
+        });
+    }
+}

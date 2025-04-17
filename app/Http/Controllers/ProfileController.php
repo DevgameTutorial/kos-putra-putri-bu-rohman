@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserProfile;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Validator;
 class ProfileController extends Controller
 {
     /**
-     * Menampilkan halaman profil pengguna
+     * Menampilkan halaman profil pengguna yang sedang login
      *
      * @return \Illuminate\View\View
      */
@@ -24,6 +25,29 @@ class ProfileController extends Controller
         $profile = UserProfile::firstOrCreate(['user_id' => $user->id]);
 
         return view('anyone-layouts.profile', compact('profile'));
+    }
+
+    /**
+     * Menampilkan halaman profil pengguna lain (untuk admin)
+     *
+     * @param  int  $userId
+     * @return \Illuminate\View\View
+     */
+    public function viewUserProfile($userId)
+    {
+        // Cek apakah yang mengakses adalah admin
+        if (Auth::user()->grant_access != 'admin' && Auth::user()->grant_access != 'superadmin') {
+            return redirect()->route('profile')->with('error', 'Anda tidak memiliki akses untuk melihat profil pengguna lain');
+        }
+
+        // Cari user yang ingin dilihat
+        $user = User::with('profile')->findOrFail($userId);
+        $profile = $user->profile ?? UserProfile::firstOrCreate(['user_id' => $userId]);
+
+        // Ubah flag untuk menunjukkan bahwa ini adalah profil orang lain (view only)
+        $viewOnly = true;
+
+        return view('anyone-layouts.profile', compact('user', 'profile', 'viewOnly'));
     }
 
     /**
