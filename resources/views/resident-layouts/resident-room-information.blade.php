@@ -4,7 +4,7 @@
 @php
 use Illuminate\Support\Str;
 @endphp
-<div class="bg-white p-6 rounded-lg shadow-md">
+<div class="bg-white p-6 rounded-lg shadow-md w-[450px] sm:w-[600px] md:w-[800px] lg:w-[1000px]">
     <h1 class="text-2xl font-bold text-blue-700 mb-8 border-b pb-4">Informasi Kamar Saya</h1>
 
     @if($roomResident)
@@ -182,31 +182,33 @@ use Illuminate\Support\Str;
                 Riwayat Pembayaran
             </h2>
             @if(count($roomResident->monthlyBills) > 0)
-                <div class="overflow-x-auto rounded-lg shadow">
-                    <table class="min-w-full bg-white">
-                        <thead class="bg-blue-600 text-white">
-                            <tr>
-                                <th class="py-3 px-4 text-left font-semibold">Periode</th>
-                                <th class="py-3 px-4 text-left font-semibold">Jumlah</th>
-                                <th class="py-3 px-4 text-left font-semibold">Status</th>
-                                <th class="py-3 px-4 text-left font-semibold">Tanggal Bayar</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($roomResident->monthlyBills as $bill)
-                            <tr class="border-b hover:bg-gray-50 transition-colors">
-                                <td class="py-3 px-4">{{ $bill->period }}</td>
-                                <td class="py-3 px-4 font-medium text-green-700">Rp {{ number_format($bill->amount, 0, ',', '.') }}</td>
-                                <td class="py-3 px-4">
-                                    <span class="px-2 py-1 rounded-full text-xs text-white {{ $bill->status === 'lunas' ? 'bg-green-500' : 'bg-yellow-500' }}">
-                                        {{ ucfirst($bill->status) }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4">{{ $bill->payment_date ? $bill->payment_date->format('d F Y') : '-' }}</td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="overflow-x-auto relative border rounded-lg shadow-md md:rounded-lg">
+                    <div class="overflow-x-auto min-w-full w-full">
+                        <table class="min-w-full divide-y divide-gray-200 w-full table-auto">
+                            <thead class="bg-blue-600 text-white">
+                                <tr>
+                                    <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Bulan Tagihan</th>
+                                    <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Jumlah Total</th>
+                                    <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Jumlah Dibayar</th>
+                                    <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @foreach($roomResident->monthlyBills as $bill)
+                                <tr class="border-b hover:bg-gray-50 transition-colors">
+                                    <td class="py-3 px-4 whitespace-nowrap">{{ $bill->billing_month->format('F Y') }}</td>
+                                    <td class="py-3 px-4 font-medium text-gray-800 whitespace-nowrap">Rp {{ number_format($bill->total_amount, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-4 font-medium text-green-700 whitespace-nowrap">Rp {{ number_format($bill->paid_amount, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 rounded-full text-xs text-white {{ $bill->status === 'lunas' ? 'bg-green-500' : 'bg-yellow-500' }}">
+                                            {{ ucfirst($bill->status) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             @else
                 <div class="bg-gray-50 p-5 rounded-lg text-center border border-gray-200 shadow-sm">

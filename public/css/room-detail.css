@@ -44,3 +44,27 @@
     from { opacity: 0; }
     to { opacity: 1; }
 }
+
+/* Styling untuk informasi penghuni kamar */
+.resident-info-section {
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.resident-info-section:hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.resident-info-section i {
+    width: 20px;
+    text-align: center;
+}
+
+.resident-profile-button {
+    transition: all 0.2s ease;
+}
+
+.resident-profile-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}

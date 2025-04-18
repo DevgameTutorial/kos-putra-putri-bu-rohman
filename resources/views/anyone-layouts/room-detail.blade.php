@@ -3,7 +3,7 @@
 @section('container')
 <div class="container mx-auto px-4 py-6">
     <!-- Tombol Kembali -->
-    <div class="mb-4">
+    <div class="mb-4 flex justify-end">
         <button onclick="window.history.back()" class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-lg flex items-center">
             <i class="fas fa-arrow-left mr-2"></i> Kembali
         </button>
@@ -44,7 +44,7 @@
 
         <!-- Bagian Informasi Kamar -->
         <div class="w-full lg:w-5/12">
-            <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-3">
                 <!-- Header dengan Nomor Kamar dan Status -->
                 <div class="flex justify-between items-center mb-4">
                     <h1 class="text-2xl font-bold text-gray-800">Kamar {{ $room->room_number }}</h1>
@@ -151,6 +151,53 @@
                     @endif
                 </div>
             </div>
+
+            <!-- Informasi Penghuni (hanya untuk admin dan superadmin) -->
+            @if(Auth::check() && (Auth::user()->grant_access == 'admin' || Auth::user()->grant_access == 'superadmin') && $room->status == 'terisi' && isset($activeResident) && $activeResident)
+            <div class="mb-6 bg-white p-4 rounded-lg border border-blue-100 resident-info-section">
+                <h2 class="text-lg font-semibold text-blue-800 mb-3 flex items-center">
+                    <i class="fas fa-user-check mr-2"></i> Informasi Penghuni
+                </h2>
+                <div class="space-y-3">
+                    <div class="flex items-center p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-user text-blue-500 mr-2 w-5"></i>
+                        <span class="text-gray-800 font-medium">{{ $activeResident->user->fullname }}</span>
+                    </div>
+                    <div class="flex items-center p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-phone text-blue-500 mr-2 w-5"></i>
+                        <a href="tel:{{ $activeResident->user->phone_number }}" class="text-blue-600 hover:underline">{{ $activeResident->user->phone_number }}</a>
+                    </div>
+                    <div class="flex items-center p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-calendar-alt text-blue-500 mr-2 w-5"></i>
+                        <span class="text-gray-800">Mulai tinggal: {{ \Carbon\Carbon::parse($activeResident->move_in_date)->format('d F Y') }}</span>
+                    </div>
+                    <div class="flex items-center p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-money-bill-wave text-blue-500 mr-2 w-5"></i>
+                        <span class="text-gray-800">Biaya bulanan: <span class="font-medium">Rp {{ number_format($activeResident->monthly_price, 0, ',', '.') }}</span></span>
+                    </div>
+                    @if($activeResident->deposit > 0)
+                    <div class="flex items-center p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-piggy-bank text-blue-500 mr-2 w-5"></i>
+                        <span class="text-gray-800">Deposit: <span class="font-medium">Rp {{ number_format($activeResident->deposit, 0, ',', '.') }}</span></span>
+                    </div>
+                    @endif
+                    @if($activeResident->notes)
+                    <div class="flex items-start p-2 hover:bg-blue-100 rounded-md transition-colors">
+                        <i class="fas fa-sticky-note text-blue-500 mr-2 w-5 mt-1"></i>
+                        <span class="text-gray-800">{{ $activeResident->notes }}</span>
+                    </div>
+                    @endif
+                </div>
+                <div class="mt-4">
+                    <a href="{{ route('admin.user.profile', ['userId' => $activeResident->user->id]) }}" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg resident-profile-button">
+                        <i class="fas fa-id-card mr-2"></i> Lihat Profil Lengkap
+                    </a>
+                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $activeResident->user->phone_number) }}" class="inline-flex items-center px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg ml-2 resident-profile-button">
+                        <i class="fab fa-whatsapp mr-2"></i> WhatsApp
+                    </a>
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 </div>

@@ -64,9 +64,9 @@
                                 </div>
                             </div>
                             <div class="mt-3">
-                                <button class="text-blue-500 text-sm hover:underline">
+                                <a href="{{ route('resident.room-information') }}" class="text-blue-500 text-sm hover:underline">
                                     <i class="fas fa-info-circle mr-1"></i> Lihat Detail Kamar
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -90,34 +90,92 @@
         </div>
         <div class="border-t pt-4">
             @if(isset($currentBill))
-                <div class="bg-blue-50 p-4 rounded-lg mb-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <h3 class="font-medium">Periode: {{ $currentBill->period }}</h3>
-                        <span class="text-sm @if($currentBill->status == 'lunas') text-green-600 @else text-red-600 @endif font-medium">
-                            {{ ucfirst($currentBill->status) }}
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                        <div>
-                            <p class="text-sm text-gray-500">Biaya Sewa</p>
-                            <p class="font-medium">Rp. {{ number_format($currentBill->room_price, 0, ',', '.') }}</p>
+                <div class="bg-white border border-blue-100 rounded-lg shadow-sm overflow-hidden">
+                    <!-- Header Tagihan -->
+                    <div class="flex justify-between items-center bg-gradient-to-r from-blue-50 to-blue-100 p-4 border-b border-blue-100">
+                        <div class="flex items-center">
+                            <i class="fas fa-calendar-alt text-blue-500 mr-3 text-xl"></i>
+                            <div>
+                                <h3 class="font-medium text-gray-800">Periode: {{ $currentBill->period }}</h3>
+                                <p class="text-xs text-gray-500">Jatuh Tempo: {{ $currentBill->due_date }}</p>
+                            </div>
                         </div>
                         <div>
-                            <p class="text-sm text-gray-500">Biaya Tambahan</p>
-                            <p class="font-medium">Rp. {{ number_format($currentBill->additional_cost, 0, ',', '.') }}</p>
-                        </div>
-                        <div>
-                            <p class="text-sm text-gray-500">Total Tagihan</p>
-                            <p class="font-medium text-blue-600">Rp. {{ number_format($currentBill->total, 0, ',', '.') }}</p>
+                            <span class="px-3 py-1.5 rounded-full text-sm font-medium
+                                @if($currentBill->status == 'lunas') bg-green-100 text-green-700 border border-green-200
+                                @else bg-red-100 text-red-700 border border-red-200 @endif">
+                                {{ ucfirst($currentBill->status) }}
+                            </span>
                         </div>
                     </div>
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="text-sm text-gray-500">Jatuh Tempo: {{ $currentBill->due_date }}</p>
-                        </div>
-                        @if($currentBill->status !== 'lunas')
-                            <button class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded text-sm">Bayar Sekarang</button>
+
+                    <!-- Detail Tagihan -->
+                    <div class="p-4">
+                        <!-- Progres Pembayaran -->
+                        @if($currentBill->status == 'lunas')
+                            <div class="mb-3">
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-gray-600">Pembayaran</span>
+                                    <span class="text-green-600 font-medium">100% Complete</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-green-500 h-2 rounded-full" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="mb-3">
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-gray-600">Pembayaran</span>
+                                    <span class="text-{{ $currentBill->percent_paid > 0 ? 'blue' : 'red' }}-600 font-medium">
+                                        {{ number_format($currentBill->percent_paid, 0) }}% Dibayar
+                                    </span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-{{ $currentBill->percent_paid > 0 ? 'blue' : 'red' }}-500 h-2 rounded-full transition-all duration-500"
+                                        style="width: {{ $currentBill->percent_paid }}%"></div>
+                                </div>
+                            </div>
                         @endif
+
+                        <!-- Total Tagihan Keseluruhan -->
+                        <div class="mb-4 text-center p-2 bg-gray-100 border border-gray-200 rounded-lg">
+                            <p class="text-sm text-gray-600">Total Tagihan Keseluruhan</p>
+                            <p class="text-lg font-semibold text-gray-800">Rp. {{ number_format($currentBill->total, 0, ',', '.') }}</p>
+                        </div>
+
+                        <!-- Rincian Biaya -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Biaya Sewa</p>
+                                <p class="font-medium text-gray-800">Rp. {{ number_format($currentBill->room_price, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="bg-green-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Telah Dibayar</p>
+                                <p class="font-medium text-green-700">Rp. {{ number_format($currentBill->paid_amount, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Sisa Pembayaran</p>
+                                <p class="font-medium text-blue-700">Rp. {{ number_format($currentBill->remaining_amount, 0, ',', '.') }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi -->
+                        <div class="flex justify-end">
+                            @if($currentBill->status !== 'lunas')
+                                <button class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md text-sm flex items-center">
+                                    <i class="fas fa-credit-card mr-2"></i>
+                                    @if($currentBill->paid_amount > 0)
+                                        Bayar Sisa
+                                    @else
+                                        Bayar Sekarang
+                                    @endif
+                                </button>
+                            @else
+                                <button class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md text-sm flex items-center" disabled>
+                                    <i class="fas fa-check-circle mr-2"></i> Sudah Dibayar
+                                </button>
+                            @endif
+                        </div>
                     </div>
                 </div>
             @else
@@ -130,29 +188,32 @@
             @endif
 
             <!-- Riwayat Pembayaran -->
-            <div class="mt-4">
-                <h3 class="font-medium text-gray-800 mb-3">Riwayat Pembayaran</h3>
+            <div class="mt-6">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-medium text-gray-800">Riwayat Pembayaran</h3>
+                    <a href="#" class="text-blue-500 text-sm hover:underline">Lihat Semua</a>
+                </div>
                 @if(isset($paymentHistory) && count($paymentHistory) > 0)
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full bg-white">
+                    <div class="overflow-x-auto bg-white border border-gray-200 rounded-lg shadow-sm">
+                        <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Periode</th>
-                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
-                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal Bayar</th>
-                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Periode</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal Bayar</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody class="bg-white divide-y divide-gray-200">
                                 @foreach($paymentHistory as $payment)
-                                <tr>
-                                    <td class="px-4 py-2 whitespace-nowrap">{{ $payment->period }}</td>
-                                    <td class="px-4 py-2 whitespace-nowrap">Rp. {{ number_format($payment->amount, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-2 whitespace-nowrap">{{ $payment->payment_date }}</td>
-                                    <td class="px-4 py-2 whitespace-nowrap">
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
-                                            @if($payment->status == 'lunas') bg-green-100 text-green-800
-                                            @else bg-yellow-100 text-yellow-800 @endif">
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm">{{ $payment->period }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm">Rp. {{ number_format($payment->amount, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm">{{ $payment->payment_date }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                        <span class="px-2 py-1 inline-flex text-xs font-medium rounded-full
+                                            @if($payment->status == 'lunas') bg-green-100 text-green-800 border border-green-200
+                                            @else bg-yellow-100 text-yellow-800 border border-yellow-200 @endif">
                                             {{ ucfirst($payment->status) }}
                                         </span>
                                     </td>
@@ -162,7 +223,7 @@
                         </table>
                     </div>
                 @else
-                    <p class="text-gray-500 text-sm">Belum ada riwayat pembayaran</p>
+                    <p class="text-gray-500 text-sm bg-gray-50 p-4 rounded-lg text-center">Belum ada riwayat pembayaran</p>
                 @endif
             </div>
         </div>
