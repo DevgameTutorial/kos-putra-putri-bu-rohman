@@ -17,6 +17,7 @@ use App\Http\Controllers\ResidentDashboardController;
 use App\Http\Controllers\ResidentRoomInformationController;
 use App\Http\Controllers\BillingControlController;
 use App\Http\Controllers\BillingManageController;
+use App\Http\Controllers\BillingOverviewController;
 
 Route::get('/', [LandingPagesController::class, 'index']);
 
@@ -39,6 +40,16 @@ Route::get('/resident/dashboard', [ResidentDashboardController::class, 'index'])
 Route::get('/resident/room-information', [ResidentRoomInformationController::class, 'index'])
     ->middleware('auth')
     ->name('resident.room-information');
+
+// Resident Billing Overview Route (untuk pengguna dengan grant_access 'penghuni kos')
+Route::get('/resident/billing', [BillingOverviewController::class, 'index'])
+    ->middleware('auth')
+    ->name('resident.billing-overview');
+
+// Resident Payment Submit Route
+Route::post('/resident/billing/payment', [BillingOverviewController::class, 'submitPayment'])
+    ->middleware('auth')
+    ->name('resident.payment.submit');
 
 // Room Listing Routes (untuk pengguna)
 Route::get('/rooms', [RoomListingController::class, 'index'])->name('anyone.room-listing');
