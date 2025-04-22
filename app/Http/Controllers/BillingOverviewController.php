@@ -25,6 +25,7 @@ class BillingOverviewController extends Controller
             return view('resident-layouts.billing-overview', [
                 'roomInfo' => null,
                 'activeBill' => null,
+                'unpaidBills' => collect([]),
                 'transactions' => collect([])
             ]);
         }
@@ -33,6 +34,12 @@ class BillingOverviewController extends Controller
         $activeBill = ResidentMonthlyBill::where('room_resident_id', $roomInfo->id)
             ->where('billing_month', 'like', Carbon::now()->format('Y-m') . '%')
             ->first();
+
+        // Mendapatkan semua tagihan yang belum lunas
+        $unpaidBills = ResidentMonthlyBill::where('room_resident_id', $roomInfo->id)
+            ->where('status', 'belum lunas')
+            ->orderBy('billing_month', 'desc')
+            ->get();
 
         // Mendapatkan riwayat transaksi
         $transactions = ResidentPaymentTransaction::with('monthlyBill')
@@ -45,6 +52,7 @@ class BillingOverviewController extends Controller
         return view('resident-layouts.billing-overview', [
             'roomInfo' => $roomInfo,
             'activeBill' => $activeBill,
+            'unpaidBills' => $unpaidBills,
             'transactions' => $transactions
         ]);
     }
@@ -80,6 +88,16 @@ class BillingOverviewController extends Controller
         $paymentTransaction->notes = $request->notes;
         $paymentTransaction->status = 'menunggu';
         $paymentTransaction->save();
+
+        // Update jumlah yang telah dibayar pada tagihan
+        $monthlyBill->paid_amount += $request->amount;
+
+        // Periksa apakah tagihan sudah lunas
+        if ($monthlyBill->paid_amount >= $monthlyBill->total_amount) {
+            $monthlyBill->status = 'lunas';
+        }
+
+        $monthlyBill->save();
 
         return redirect()->route('resident.billing-overview')->with('success', 'Pembayaran berhasil dikirim dan sedang menunggu persetujuan');
     }

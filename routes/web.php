@@ -18,6 +18,7 @@ use App\Http\Controllers\ResidentRoomInformationController;
 use App\Http\Controllers\BillingControlController;
 use App\Http\Controllers\BillingManageController;
 use App\Http\Controllers\BillingOverviewController;
+use App\Http\Controllers\GatewayPaymentController;
 
 Route::get('/', [LandingPagesController::class, 'index']);
 
@@ -50,6 +51,14 @@ Route::get('/resident/billing', [BillingOverviewController::class, 'index'])
 Route::post('/resident/billing/payment', [BillingOverviewController::class, 'submitPayment'])
     ->middleware('auth')
     ->name('resident.payment.submit');
+
+// Payment Gateway Routes
+Route::middleware(['auth'])->group(function () {
+    Route::get('/resident/payment/gateway/{billingId}', [GatewayPaymentController::class, 'showPaymentPage'])->name('gateway.payment.show');
+    Route::post('/resident/payment/process', [GatewayPaymentController::class, 'processPayment'])->name('gateway.payment.process');
+    Route::post('/resident/payment/callback', [GatewayPaymentController::class, 'paymentCallback'])->name('gateway.payment.callback');
+    Route::post('/resident/payment/get-token', [GatewayPaymentController::class, 'getNewSnapToken'])->name('gateway.payment.get-token');
+});
 
 // Room Listing Routes (untuk pengguna)
 Route::get('/rooms', [RoomListingController::class, 'index'])->name('anyone.room-listing');

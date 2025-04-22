@@ -1,6 +1,25 @@
 // manage-room.js
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Debug log semua form dan elemen penting
+    console.log('Document ready, initializing manage-room.js');
+
+    // Debug form dan IDs
+    const formElement = document.getElementById('roomForm');
+    console.log('Room form found:', formElement !== null);
+
+    if (formElement) {
+        console.log('Room form action:', formElement.getAttribute('action'));
+        console.log('Room form method:', formElement.getAttribute('method'));
+    }
+
+    // Debug elemen-elemen penting
+    const requiredIds = ['room_number', 'type', 'status', 'price', 'price_display', 'price_raw'];
+    requiredIds.forEach(id => {
+        const element = document.getElementById(id);
+        console.log(`Element #${id} found:`, element !== null);
+    });
+
     // Inisialisasi area upload (kode lama dibiarkan untuk backward compatibility)
     initDragAndDropUpload();
 
@@ -17,42 +36,6 @@ document.addEventListener('DOMContentLoaded', function() {
             deletedPhotosInput.value = '[]';
             form.appendChild(deletedPhotosInput);
         }
-
-        // Tambahkan event listener untuk form submit
-        form.addEventListener('submit', function(e) {
-            // Pastikan input hidden untuk deleted_photos ada dan nilainya valid
-            let deletedPhotosInput = document.getElementById('deleted_photos');
-            if (deletedPhotosInput) {
-                try {
-                    // Validasi dan format ulang nilai deleted_photos
-                    const deletedValue = deletedPhotosInput.value;
-                    console.log('deleted_photos sebelum submit:', deletedValue);
-
-                    // Parse dan stringify kembali untuk memastikan format JSON valid
-                    let deletedPhotos = JSON.parse(deletedValue || '[]');
-                    if (!Array.isArray(deletedPhotos)) {
-                        deletedPhotos = [];
-                    }
-
-                    // Simpan kembali dengan format yang benar
-                    deletedPhotosInput.value = JSON.stringify(deletedPhotos);
-                    console.log('deleted_photos setelah diformat ulang:', deletedPhotosInput.value);
-                } catch(e) {
-                    console.error('Error saat memformat deleted_photos sebelum submit:', e);
-                    // Reset nilai jika format tidak valid
-                    deletedPhotosInput.value = '[]';
-                }
-            } else {
-                // Buat input jika belum ada
-                deletedPhotosInput = document.createElement('input');
-                deletedPhotosInput.type = 'hidden';
-                deletedPhotosInput.id = 'deleted_photos';
-                deletedPhotosInput.name = 'deleted_photos';
-                deletedPhotosInput.value = '[]';
-                form.appendChild(deletedPhotosInput);
-                console.log('Input deleted_photos baru ditambahkan pada submit');
-            }
-        });
     }
 
     // Validator nomor kamar
@@ -81,6 +64,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // Fungsi format harga otomatis
     const priceInput = document.getElementById('price');
     if (priceInput) {
+        console.log('Price input found:', priceInput);
+
         // Buat input hidden untuk nilai asli
         const hiddenPriceInput = document.createElement('input');
         hiddenPriceInput.type = 'hidden';
@@ -111,6 +96,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 priceInput.value = rawValue;
             }
         }
+    } else {
+        console.error('Price input element not found!');
     }
 
     // Fungsi format deposit otomatis
@@ -148,180 +135,64 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Handler submit form
-    const roomForm = document.querySelector('form');
-    if (roomForm) {
-        roomForm.addEventListener('submit', function(e) {
-            // Validasi form
-            if (!validateForm()) {
-                e.preventDefault();
-                return;
-            }
+    // Handler untuk tombol submit (bukan submit form)
+    const submitButton = document.getElementById('submitButton');
+    console.log('Submit button found:', submitButton !== null);
 
-            // Mencegah perilaku default form submit
+    if (submitButton && formElement) {
+        console.log('Attaching click handler to submit button');
+
+        submitButton.addEventListener('click', function(e) {
             e.preventDefault();
+            e.stopPropagation();
+            console.log('Submit button clicked');
 
-            // Menampilkan loading state
-            Swal.fire({
-                title: 'Menyimpan Data...',
-                html: 'Mohon tunggu, data kamar sedang disimpan',
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
+            // Format deleted_photos untuk memastikan data yang dikirim valid
+            let deletedPhotosInput = document.getElementById('deleted_photos');
+            if (deletedPhotosInput) {
+                try {
+                    // Validasi dan format ulang nilai deleted_photos
+                    const deletedValue = deletedPhotosInput.value;
+                    console.log('deleted_photos sebelum submit:', deletedValue);
+
+                    // Parse dan stringify kembali untuk memastikan format JSON valid
+                    let deletedPhotos = JSON.parse(deletedValue || '[]');
+                    if (!Array.isArray(deletedPhotos)) {
+                        deletedPhotos = [];
+                    }
+
+                    // Simpan kembali dengan format yang benar
+                    deletedPhotosInput.value = JSON.stringify(deletedPhotos);
+                    console.log('deleted_photos setelah diformat ulang:', deletedPhotosInput.value);
+                } catch(e) {
+                    console.error('Error saat memformat deleted_photos sebelum submit:', e);
+                    // Reset nilai jika format tidak valid
+                    deletedPhotosInput.value = '[]';
                 }
-            });
-
-            // Mengirimkan form menggunakan FormData
-            const formData = new FormData(this);
-
-            // Validasi nomor kamar
-            const roomNumberInput = document.getElementById('room_number');
-            if (!roomNumberInput.value.trim()) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Nomor Kamar Belum Diisi',
-                    text: 'Harap isi nomor kamar terlebih dahulu',
-                    confirmButtonText: 'Mengerti'
-                });
-                return;
             }
 
-            // Hapus field photos[] lama jika ada
-            formData.delete('photos[]');
-
-            // Tambahkan semua file foto individual ke dalam array photos[]
-            const photoFields = ['photo1', 'photo2', 'photo3', 'photo4', 'photo5'];
-            let hasValidPhotos = false;
-
-            photoFields.forEach(field => {
-                const photoInput = document.getElementById(field);
-                if (photoInput && photoInput.files.length > 0) {
-                    // Validasi ukuran foto sekali lagi
-                    const file = photoInput.files[0];
-                    const maxSizeKB = 5120;
-                    const fileSizeKB = file.size / 1024;
-
-                    if (fileSizeKB <= maxSizeKB) {
-                        formData.append('photos[]', file);
-                        hasValidPhotos = true;
-                    } else {
-                        // Jika ada file yang melebihi ukuran, tampilkan pesan
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Ukuran File Terlalu Besar',
-                            text: `File ${field}: Ukuran tidak boleh lebih dari ${maxSizeKB} KB (5MB). File Anda: ${fileSizeKB.toFixed(2)} KB`,
-                            confirmButtonText: 'Mengerti'
-                        });
-                        return;
-                    }
-                }
-            });
-
-            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-
-            // Untuk menangani file upload, kita tidak bisa menambahkan header Content-Type
-            fetch(roomForm.getAttribute('action'), {
-                method: roomForm.getAttribute('method'),
-                body: formData,
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                },
-                credentials: 'same-origin'
-            })
-            .then(response => {
-                // Jika response tidak berhasil, coba parse error
-                if (!response.ok) {
-                    return response.json().then(errorData => {
-                        throw errorData;
-                    }).catch(e => {
-                        throw new Error(`HTTP error! Status: ${response.status}`);
-                    });
-                }
-
-                return response.json();
-            })
-            .then(data => {
-                if (data.success) {
-                    // Reset form
-                    roomForm.reset();
-
-                    // Reset semua preview foto
-                    photoFields.forEach(field => {
-                        const previewContainer = document.getElementById(`photoPreview${field.substring(5)}`);
-                        if (previewContainer) {
-                            previewContainer.classList.add('hidden');
-                            const previewImg = previewContainer.querySelector('img');
-                            if (previewImg) {
-                                previewImg.src = '#';
-                            }
-                            // Hapus pesan error jika ada
-                            const errorMsg = previewContainer.querySelector('.photo-error-msg');
-                            if (errorMsg) {
-                                errorMsg.remove();
-                            }
-                        }
-                    });
-
-                    // Bersihkan data preview di localStorage
-                    for (let i = 1; i <= 5; i++) {
-                        localStorage.removeItem('photoPreview' + i);
-                        localStorage.removeItem('photoValid' + i);
-                    }
-
-                    // Tampilkan pesan sukses
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        text: data.message || 'Data kamar berhasil disimpan!',
-                        confirmButtonText: 'OK'
-                    });
-                } else {
-                    // Tampilkan pesan error
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Gagal!',
-                        text: data.message || 'Terjadi kesalahan saat menyimpan data',
-                        confirmButtonText: 'OK'
-                    });
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-
-                // Cek jika error berisi pesan validasi
-                let errorMessage = error.message || 'Terjadi kesalahan saat mengirim data. Silakan coba lagi.';
-
-                // Jika ada error spesifik dari validasi
-                if (error.errors) {
-                    const errorMessages = [];
-                    for (const key in error.errors) {
-                        // Khusus untuk error file/foto
-                        if (key.includes('photo') || key.includes('photos')) {
-                            errorMessages.push(error.errors[key][0]);
-
-                            // Tandai bahwa ada error file, sehingga preview tetap ditampilkan
-                            // namun user tahu harus memilih file lagi
-                            localStorage.setItem('photoSizeError', 'true');
-                        } else {
-                            errorMessages.push(error.errors[key][0]);
-                        }
-                    }
-
-                    if (errorMessages.length > 0) {
-                        errorMessage = errorMessages.join("\n");
-                    }
-                }
-
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error!',
-                    text: errorMessage,
-                    confirmButtonText: 'OK'
-                });
-            });
+            // Panggil fungsi untuk menyerahkan form
+            submitRoomForm(formElement);
+            return false;
         });
+    }
+
+    // Tangkap juga event submit form untuk mencegah submit native
+    if (formElement) {
+        formElement.addEventListener('submit', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log('Form submit event intercepted');
+            // Cegah submit default
+            return false;
+        });
+
+        // Tambahkan event handler terpisah untuk menangani submit melalui fungsi
+        formElement.onsubmit = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+        };
     }
 
     // Fungsi pencarian realtime pada tabel kamar
@@ -722,6 +593,11 @@ function initDragAndDropUpload() {
 // Fungsi untuk memformat input harga menjadi format mata uang
 function formatCurrency(input, hiddenInput) {
     try {
+        if (!input || !hiddenInput) {
+            console.error('formatCurrency: input or hiddenInput is null');
+            return;
+        }
+
         // Hapus semua karakter non-numerik kecuali angka
         let value = input.value.replace(/\D/g, '');
 
@@ -741,19 +617,37 @@ function formatCurrency(input, hiddenInput) {
     } catch (e) {
         console.error('Error in formatCurrency:', e);
         // Jika terjadi error, gunakan nilai asli tanpa format
-        hiddenInput.value = input.value.replace(/\D/g, '');
+        if (hiddenInput) {
+            hiddenInput.value = input ? input.value.replace(/\D/g, '') : '';
+        }
     }
 }
 
 // Fungsi validasi form
 function validateForm() {
+    console.log('Validating form...');
     let isValid = true;
-    const requiredFields = ['room_number', 'type', 'status', 'price'];
 
-    // Validasi field yang wajib diisi
-    requiredFields.forEach(field => {
-        const input = document.getElementById(field);
+    // Validasi fields wajib
+    const requiredFields = ['room_number', 'type', 'status', 'price_display'];
+    const fieldNames = {
+        'room_number': 'Nomor Kamar',
+        'type': 'Tipe Kamar',
+        'status': 'Status Kamar',
+        'price_display': 'Harga per Bulan'
+    };
+
+    console.log('Checking required fields:', requiredFields);
+
+    requiredFields.forEach(fieldId => {
+        const input = document.getElementById(fieldId);
+        if (!input) {
+            console.error(`Required field #${fieldId} not found!`);
+            return;
+        }
+
         const value = input.value.trim();
+        console.log(`Field ${fieldId} value:`, value);
 
         if (!value) {
             isValid = false;
@@ -764,7 +658,7 @@ function validateForm() {
             if (!errorMsg || !errorMsg.classList.contains('text-red-500')) {
                 errorMsg = document.createElement('p');
                 errorMsg.className = 'text-red-500 text-xs mt-1';
-                errorMsg.textContent = 'Bidang ini wajib diisi';
+                errorMsg.textContent = `${fieldNames[fieldId] || 'Bidang ini'} wajib diisi`;
                 input.parentNode.insertBefore(errorMsg, input.nextSibling);
             }
         } else {
@@ -799,6 +693,7 @@ function validateForm() {
         }
     }
 
+    console.log('Form validation result:', isValid);
     return isValid;
 }
 
@@ -1204,4 +1099,256 @@ function restorePhotoPreviewsAfterValidationFail() {
             localStorage.removeItem('photoValid' + i);
         }
     }
+}
+
+// Fungsi untuk dijalankan ketika form disubmit
+function submitRoomForm(form) {
+    // Validasi form dengan try-catch untuk menangkap error
+    try {
+        console.log('====== SUBMITTING ROOM FORM - START ======');
+        console.log('Mulai proses submit form');
+
+        if (!validateForm()) {
+            console.log('Form validation failed');
+            return false;
+        }
+    } catch (error) {
+        console.error('Error during form validation:', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Error Validasi',
+            text: 'Terjadi kesalahan saat validasi form. Silakan coba lagi.',
+            confirmButtonText: 'OK'
+        });
+        return false;
+    }
+
+    console.log('Form validation passed');
+
+    // Nonaktifkan tombol submit untuk mencegah klik berulang
+    const submitButton = document.getElementById('submitButton');
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...';
+    }
+
+    // Menampilkan loading state
+    Swal.fire({
+        title: 'Menyimpan Data...',
+        html: 'Mohon tunggu, data kamar sedang disimpan',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
+    // Dapatkan URL dan metode dari form
+    const url = form.getAttribute('action');
+    let method = form.getAttribute('method').toUpperCase();
+    console.log(`Form action: ${url}, method: ${method}`);
+
+    // Jika ada input _method, gunakan nilainya sebagai metode sebenarnya (untuk PUT)
+    const methodInput = form.querySelector('input[name="_method"]');
+    if (methodInput) {
+        method = methodInput.value.toUpperCase();
+        console.log(`Method override detected: ${method}`);
+    }
+
+    // Nonaktifkan default form submission
+    form.setAttribute('data-submitting', 'true');
+
+    // Mengirimkan form menggunakan FormData
+    const formData = new FormData(form);
+    console.log('FormData created');
+
+    // Hapus field photos[] lama jika ada
+    formData.delete('photos[]');
+
+    // Tambahkan parameter untuk mencegah redirect
+    formData.append('ajax_request', 'true');
+
+    // Ambil CSRF token
+    const csrfToken = document.querySelector('meta[name="csrf-token"]');
+    if (!csrfToken) {
+        console.error('CSRF token meta tag not found!');
+        Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: 'CSRF token tidak ditemukan. Silakan muat ulang halaman.',
+            confirmButtonText: 'OK',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+        });
+
+        // Aktifkan kembali tombol submit
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Simpan Kamar';
+        }
+
+        return false;
+    }
+
+    const token = csrfToken.getAttribute('content');
+    console.log('CSRF Token:', token ? 'found' : 'not found');
+
+    // Lakukan fetch request
+    console.log('Sending AJAX request to:', url);
+
+    try {
+        // Gunakan Promise untuk memastikan proses selesai
+        const fetchPromise = fetch(url, {
+            method: 'POST', // Selalu gunakan POST karena FormData
+            body: formData,
+            headers: {
+                'X-CSRF-TOKEN': token,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        });
+
+        console.log('Fetch request sent');
+
+        fetchPromise
+        .then(response => {
+            console.log('Response received - status:', response.status);
+            console.log('Response headers:', response.headers);
+
+            // Cek content type untuk memastikan respons adalah JSON
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                return response.json().catch(error => {
+                    console.error('Error parsing JSON response:', error);
+                    throw new Error('Invalid JSON response');
+                });
+            } else {
+                // Jika respons bukan JSON, kemungkinan halaman HTML redirect
+                console.warn('Response is not JSON, likely HTML redirect');
+                console.log('Content-Type:', contentType);
+
+                // Jika response OK tapi bukan JSON, mungkin ini redirect langsung dari server
+                if (response.ok) {
+                    // Tampilkan notifikasi sukses
+                    Swal.close(); // Tutup loading dialog
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: 'Data kamar berhasil disimpan!',
+                        confirmButtonText: 'OK',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Redirect ke halaman manajemen kamar
+                            window.location.href = '/admin/rooms';
+                        }
+                    });
+                    return { success: true, message: 'Data kamar berhasil disimpan!' };
+                }
+
+                throw new Error('Response is not JSON');
+            }
+        })
+        .then(data => {
+            console.log('Server response:', data);
+
+            // Aktifkan kembali tombol submit
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.innerHTML = 'Simpan Kamar';
+            }
+
+            if (data.success) {
+                // Hentikan loading state sebelum menampilkan pesan sukses
+                Swal.close();
+
+                // Gunakan SweetAlert dengan Promise
+                let redirectUrl = data.redirect || '/admin/rooms';
+                console.log('Will redirect to:', redirectUrl);
+
+                // Tampilkan pesan sukses dan tunggu sampai pengguna mengkonfirmasi
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: data.message || 'Data kamar berhasil disimpan!',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then((result) => {
+                    console.log('SweetAlert action:', result);
+                    // Tunggu respons user sebelum redirect
+                    if (result.isConfirmed) {
+                        console.log('User confirmed, redirecting to: ', redirectUrl);
+                        // Tambahkan delay kecil untuk memastikan SweetAlert tertutup dengan sempurna
+                        setTimeout(() => {
+                            window.location.href = redirectUrl;
+                        }, 300);
+                    }
+                });
+            } else {
+                // Tampilkan pesan error
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal!',
+                    text: data.message || 'Terjadi kesalahan saat menyimpan data',
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                });
+            }
+
+            console.log('====== SUBMITTING ROOM FORM - COMPLETE ======');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+
+            // Aktifkan kembali tombol submit
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.innerHTML = 'Simpan Kamar';
+            }
+
+            // Tutup loading jika masih terbuka
+            Swal.close();
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: 'Terjadi kesalahan saat mengirim data. Silakan coba lagi.',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            });
+
+            console.log('====== SUBMITTING ROOM FORM - ERROR ======');
+        });
+    } catch (error) {
+        console.error('Error:', error);
+
+        // Aktifkan kembali tombol submit
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Simpan Kamar';
+        }
+
+        // Tutup loading jika masih terbuka
+        Swal.close();
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: 'Terjadi kesalahan saat mengirim data. Silakan coba lagi.',
+            confirmButtonText: 'OK',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+        });
+
+        console.log('====== SUBMITTING ROOM FORM - CRITICAL ERROR ======');
+    }
+
+    // Untuk memastikan form tidak disubmit secara native
+    form.removeAttribute('data-submitting');
+    return false;
 }

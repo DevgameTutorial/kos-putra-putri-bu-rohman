@@ -5,15 +5,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const closeModalBtn = document.getElementById('closeModalBtn');
     const detailButtons = document.querySelectorAll('.view-detail');
 
-    // Modal Pembayaran
-    const paymentModal = document.getElementById('paymentModal');
-    const paymentBtn = document.getElementById('paymentBtn');
-    const closePaymentModal = document.getElementById('closePaymentModal');
-    const cancelPayment = document.getElementById('cancelPayment');
-
-    // File Upload Preview
-    const paymentProofInput = document.getElementById('payment_proof');
-
     // Detail Transaksi Modal
     if (detailButtons.length > 0) {
         detailButtons.forEach(button => {
@@ -63,68 +54,18 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Pembayaran Modal Open
-    if (paymentBtn) {
-        paymentBtn.addEventListener('click', function() {
-            paymentModal.classList.remove('hidden');
-        });
-    }
-
-    // Close Pembayaran Modal
-    if (closePaymentModal) {
-        closePaymentModal.addEventListener('click', function() {
-            paymentModal.classList.add('hidden');
-        });
-    }
-
-    if (cancelPayment) {
-        cancelPayment.addEventListener('click', function() {
-            paymentModal.classList.add('hidden');
-        });
-    }
-
-    // File Upload Preview (if needed)
-    if (paymentProofInput) {
-        paymentProofInput.addEventListener('change', function() {
-            const file = this.files[0];
-            if (file) {
-                // Validate file type
-                const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-                if (!validTypes.includes(file.type)) {
-                    alert('Hanya file JPG, JPEG, atau PNG yang diperbolehkan');
-                    this.value = '';
-                    return;
-                }
-
-                // Validate file size (max 5MB)
-                if (file.size > 5 * 1024 * 1024) {
-                    alert('Ukuran file tidak boleh lebih dari 5MB');
-                    this.value = '';
-                    return;
-                }
-            }
-        });
-    }
-
     // Close modals when clicking outside
     window.addEventListener('click', function(event) {
         if (event.target === transactionModal) {
             transactionModal.classList.add('hidden');
         }
-        if (event.target === paymentModal) {
-            paymentModal.classList.add('hidden');
-        }
     });
 
-    // Form validation
-    const paymentForm = document.getElementById('paymentForm');
-    if (paymentForm) {
-        paymentForm.addEventListener('submit', function(event) {
-            const amountInput = document.getElementById('amount');
-            if (amountInput && amountInput.value <= 0) {
-                event.preventDefault();
-                alert('Jumlah pembayaran harus lebih dari 0');
-            }
-        });
+    // Format number to rupiah
+    function formatRupiah(number) {
+        return new Intl.NumberFormat('id-ID', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(number);
     }
 });

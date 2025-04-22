@@ -66,6 +66,10 @@ class ManageRoomController extends Controller
      */
     public function store(Request $request)
     {
+        // Log request yang masuk
+        \Log::info('Store request received');
+        \Log::info('Request type: ' . ($this->isAjaxRequest($request) ? 'AJAX' : 'Regular Form'));
+
         // Validasi input
         $validator = Validator::make($request->all(), [
             'room_number' => 'required|integer|min:1|unique:room_management,room_number',
@@ -91,7 +95,7 @@ class ManageRoomController extends Controller
         ]);
 
         if ($validator->fails()) {
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            if ($this->isAjaxRequest($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Validasi data gagal: ' . implode(', ', $validator->errors()->all()),
@@ -205,25 +209,35 @@ class ManageRoomController extends Controller
 
             // Debug log setelah tersimpan
             \Log::info('Data foto setelah disimpan: ' . json_encode($room->photos));
+            \Log::info('Store method finishing, preparing response');
 
             DB::commit();
 
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            // Siapkan data respons
+            $message = 'Kamar berhasil ditambahkan!';
+
+            // Untuk AJAX request
+            if ($this->isAjaxRequest($request)) {
+                \Log::info('Returning JSON response for AJAX request');
                 return response()->json([
                     'success' => true,
-                    'message' => 'Kamar berhasil ditambahkan!',
-                    //'redirect' => route('admin.room-management'),
+                    'message' => $message,
+                    'redirect' => route('admin.room-management'),
                     'data' => $room
                 ]);
             }
-            return redirect()->back()->with('success', 'Kamar berhasil ditambahkan!');
+
+            \Log::info('Redirecting for regular form submission');
+            // Gunakan flash session daripada parameter URL
+            return redirect()->route('admin.room-management')->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
 
             // Log error
             \Log::error('Error saat menyimpan kamar: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
 
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            if ($this->isAjaxRequest($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Terjadi kesalahan saat menyimpan data: ' . $e->getMessage()
@@ -250,6 +264,10 @@ class ManageRoomController extends Controller
      */
     public function update(Request $request, $id)
     {
+        // Log request yang masuk
+        \Log::info('Update request received for room #' . $id);
+        \Log::info('Request type: ' . ($this->isAjaxRequest($request) ? 'AJAX' : 'Regular Form'));
+
         // Debug log untuk melihat nilai deleted_photos
         \Log::info('Nilai deleted_photos yang diterima dari request: ' . ($request->deleted_photos ?? 'null'));
 
@@ -281,7 +299,7 @@ class ManageRoomController extends Controller
         ]);
 
         if ($validator->fails()) {
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            if ($this->isAjaxRequest($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Validasi data gagal: ' . implode(', ', $validator->errors()->all()),
@@ -563,27 +581,35 @@ class ManageRoomController extends Controller
 
             // Debug log setelah tersimpan
             \Log::info('Data foto setelah diupdate: ' . json_encode($room->photos));
+            \Log::info('Update method finishing, preparing response');
 
             DB::commit();
 
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            // Siapkan data respons
+            $message = 'Kamar berhasil diperbarui!';
+
+            // Untuk AJAX request
+            if ($this->isAjaxRequest($request)) {
+                \Log::info('Returning JSON response for AJAX request');
                 return response()->json([
                     'success' => true,
-                    'message' => 'Kamar berhasil diperbarui!',
+                    'message' => $message,
                     'redirect' => route('admin.room-management'),
                     'data' => $room
                 ]);
             }
 
-            return redirect()->route('admin.room-management')
-                ->with('success', 'Kamar berhasil diperbarui!');
+            \Log::info('Redirecting for regular form submission');
+            // Gunakan flash session daripada parameter URL
+            return redirect()->route('admin.room-management')->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
 
             // Log error
             \Log::error('Error saat memperbarui kamar: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
 
-            if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') == 'XMLHttpRequest') {
+            if ($this->isAjaxRequest($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Terjadi kesalahan saat memperbarui data: ' . $e->getMessage()
@@ -626,53 +652,64 @@ class ManageRoomController extends Controller
             return response()->json(['success' => false, 'message' => 'Foto tidak ditemukan']);
         }
 
-        // Ambil array foto
-        $photos = is_array($room->photos) ? $room->photos : [];
-        \Log::info('Foto yang ada pada kamar: ' . json_encode($photos));
-        \Log::info('Mencoba menghapus foto: ' . $photo);
+        try {
+            // Ambil daftar foto dari kamar
+            $photos = $room->photos;
 
-        // Cari indeks foto yang akan dihapus berdasarkan nama file
-        $key = -1;
-        foreach ($photos as $index => $p) {
-            if (basename($p) === $fileName) {
-                $key = $index;
-                break;
+            // Temukan indeks foto yang akan dihapus
+            $index = array_search($photo, $photos);
+            if ($index === false) {
+                // Coba cari berdasarkan nama file saja
+                foreach ($photos as $i => $p) {
+                    if (basename($p) === $fileName) {
+                        $index = $i;
+                        break;
+                    }
+                }
             }
-        }
 
-        if ($key !== -1) {
-            // Pastikan direktori images dan room-management ada
-            $this->ensureDirectoriesExist();
+            if ($index === false) {
+                \Log::error('Foto tidak ditemukan dalam daftar foto kamar: ' . $photo);
+                return response()->json(['success' => false, 'message' => 'Foto tidak ditemukan dalam daftar kamar']);
+            }
 
-            // Hapus file dari storage
-            if (File::exists(public_path($photos[$key]))) {
-                File::delete(public_path($photos[$key]));
-                \Log::info('File berhasil dihapus: ' . $photos[$key]);
+            // Hapus foto dari array
+            unset($photos[$index]);
+            $photos = array_values($photos); // Re-index array
+
+            // Hapus file fisik
+            if (File::exists(public_path($photo))) {
+                File::delete(public_path($photo));
             } else {
-                \Log::warning('File tidak ditemukan di disk: ' . $photos[$key]);
+                \Log::warning('File foto tidak ditemukan di sistem: ' . public_path($photo));
             }
 
-            // Hapus dari array
-            unset($photos[$key]);
+            // Update data kamar
+            $room->photos = $photos;
+            $room->save();
 
-            // Reindex array untuk memastikan indeks berurutan
-            $photos = array_values($photos);
+            $message = 'Foto berhasil dihapus';
 
-            try {
-                // Update kamar tanpa foto yang dihapus
-                $room->photos = $photos;
-                $room->save();
-                \Log::info('Foto berhasil dihapus dari database');
-
-                return response()->json(['success' => true]);
-            } catch (\Exception $e) {
-                \Log::error('Error saat menghapus foto: ' . $e->getMessage());
-                return response()->json(['success' => false, 'message' => 'Error saat menghapus foto: ' . $e->getMessage()]);
+            // Jika AJAX request
+            if ($this->isAjaxRequest($request)) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'redirect' => route('admin.edit-room', ['id' => $room->id])
+                ]);
             }
+
+            // Redirect dengan flash message
+            return redirect()->route('admin.edit-room', ['id' => $room->id])->with('success', $message);
+        } catch (\Exception $e) {
+            \Log::error('Error saat menghapus foto: ' . $e->getMessage());
+
+            if ($this->isAjaxRequest($request)) {
+                return response()->json(['success' => false, 'message' => 'Terjadi kesalahan: ' . $e->getMessage()]);
+            }
+
+            return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
-
-        \Log::warning('Foto tidak ditemukan dalam array: ' . $photo);
-        return response()->json(['success' => false, 'message' => 'Foto tidak dapat dihapus']);
     }
 
     /**
@@ -687,5 +724,16 @@ class ManageRoomController extends Controller
         ];
 
         return $statusMap[$status] ?? 'tersedia';
+    }
+
+    /**
+     * Fungsi untuk memeriksa apakah request adalah AJAX
+     */
+    private function isAjaxRequest($request)
+    {
+        return $request->ajax() ||
+               $request->wantsJson() ||
+               $request->header('X-Requested-With') == 'XMLHttpRequest' ||
+               $request->has('ajax_request');
     }
 }

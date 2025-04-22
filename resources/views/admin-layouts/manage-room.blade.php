@@ -21,20 +21,20 @@
         <div class="bg-white p-6 rounded-lg shadow-md">
             <!-- Flash Messages untuk menampilkan notifikasi jika ada -->
             @if(session('success'))
-                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 hidden" id="flash-success">
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" id="flash-success">
                     <p class="font-bold">Berhasil</p>
                     <p>{{ session('success') }}</p>
                 </div>
             @endif
 
             @if(session('error'))
-                <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 hidden" id="flash-error">
+                <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4" id="flash-error">
                     <p class="font-bold">Error</p>
                     <p>{{ session('error') }}</p>
                 </div>
             @endif
 
-            <form action="{{ isset($room) ? route('admin.update-room', $room->id) : route('admin.store-room') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ isset($room) ? route('admin.update-room', $room->id) : route('admin.store-room') }}" method="POST" enctype="multipart/form-data" id="roomForm" onsubmit="return false;">
                 @csrf
                 @if(isset($room))
                     @method('PUT')
@@ -372,7 +372,7 @@
                     <button type="reset" class="bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 mr-3">
                         Reset
                     </button>
-                    <button type="submit" class="bg-blue-600 text-white py-2 px-6 rounded-lg hover:bg-blue-700">
+                    <button type="button" id="submitButton" class="bg-blue-600 text-white py-2 px-6 rounded-lg hover:bg-blue-700">
                         {{ isset($room) ? 'Perbarui Kamar' : 'Simpan Kamar' }}
                     </button>
                 </div>

@@ -196,23 +196,61 @@
 
             // Cek apakah ada parameter status=success
             const status = getUrlParameter('status');
-            const message = getUrlParameter('message');
+            let message = getUrlParameter('message');
+
+            // Pastikan semua karakter khusus terdecode dengan benar
+            if (message) {
+                // Decode tambahan jika masih ada karakter URL encoded
+                message = message.replace(/\+/g, ' ');
+                // Decode spasi yang mungkin masih dalam bentuk %20
+                message = message.replace(/%20/g, ' ');
+                message = message.replace(/%21/g, '!');
+                message = message.replace(/%3F/g, '?');
+                message = message.replace(/%2C/g, ',');
+                message = message.replace(/%2F/g, '/');
+            }
+
+            console.log('URL Status:', status);
+            console.log('URL Message:', message);
 
             if (status === 'success' && message) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
                     text: message,
-                    confirmButtonText: 'OK'
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then((result) => {
+                    if (window.history && window.history.pushState) {
+                        const newUrl = window.location.protocol + "//" + window.location.host +
+                                    window.location.pathname;
+                        window.history.pushState({path: newUrl}, '', newUrl);
+                    }
                 });
 
-                // Bersihkan parameter dari URL tanpa me-refresh halaman
-                if (window.history && window.history.pushState) {
-                    const newUrl = window.location.protocol + "//" + window.location.host +
-                                window.location.pathname;
-                    window.history.pushState({path: newUrl}, '', newUrl);
-                }
+                event.preventDefault();
+                return false;
             }
+
+            // Cek juga flash message dari session
+            @if(session('success'))
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: "{{ session('success') }}",
+                confirmButtonText: 'OK'
+            });
+            @endif
+
+            @if(session('error'))
+            Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: "{{ session('error') }}",
+                confirmButtonText: 'OK'
+            });
+            @endif
         });
     </script>
 @endsection

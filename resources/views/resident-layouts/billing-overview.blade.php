@@ -5,6 +5,37 @@
 <script defer src="{{ asset('js/billing-overview.js') }}"></script>
 
 <div class="container mx-auto">
+    <!-- Alert Messages -->
+    @if(session('error'))
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6" role="alert">
+        <strong class="font-bold">Error!</strong>
+        <span class="block sm:inline">{{ session('error') }}</span>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-red-500" role="button" onclick="this.parentElement.parentElement.remove()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/></svg>
+        </span>
+    </div>
+    @endif
+
+    @if(session('info'))
+    <div class="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded relative mb-6" role="alert">
+        <strong class="font-bold">Info!</strong>
+        <span class="block sm:inline">{{ session('info') }}</span>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-blue-500" role="button" onclick="this.parentElement.parentElement.remove()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/></svg>
+        </span>
+    </div>
+    @endif
+
+    @if(session('success'))
+    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-6" role="alert">
+        <strong class="font-bold">Sukses!</strong>
+        <span class="block sm:inline">{{ session('success') }}</span>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-green-500" role="button" onclick="this.parentElement.parentElement.remove()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><title>Close</title><path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/></svg>
+        </span>
+    </div>
+    @endif
+
     <!-- Header -->
     <div class="bg-gradient-to-r from-blue-500 to-blue-700 rounded-lg shadow-md p-6 mb-6 text-white">
         <h1 class="text-2xl font-bold mb-2">Tagihan & Pembayaran</h1>
@@ -12,16 +43,21 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Tagihan Aktif -->
+        <!-- Daftar Tagihan -->
         <div class="lg:col-span-2">
             <div class="bg-white rounded-lg shadow-md p-6 mb-6">
                 <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-lg font-semibold text-gray-800">Tagihan Aktif</h2>
+                    <h2 class="text-lg font-semibold text-gray-800">Daftar Tagihan</h2>
                     <i class="fas fa-file-invoice-dollar text-blue-500 text-xl"></i>
                 </div>
                 <div class="border-t pt-4">
-                    @if(isset($activeBill))
-                        <div class="bg-white border border-blue-100 rounded-lg shadow-sm overflow-hidden">
+                    @if(isset($unpaidBills) && count($unpaidBills) > 0)
+                        <!-- Tagihan Bulan Ini -->
+                        @if(isset($activeBill))
+                        <div class="bg-yellow-50 p-3 rounded-lg mb-4 border border-yellow-200">
+                            <p class="text-yellow-700 font-medium"><i class="fas fa-exclamation-circle mr-2"></i> Tagihan Bulan Ini</p>
+                        </div>
+                        <div class="bg-white border border-blue-100 rounded-lg shadow-sm overflow-hidden mb-5">
                             <!-- Header Tagihan -->
                             <div class="flex justify-between items-center bg-gradient-to-r from-blue-50 to-blue-100 p-4 border-b border-blue-100">
                                 <div class="flex items-center">
@@ -75,7 +111,7 @@
 
                                 <!-- Total Tagihan Keseluruhan -->
                                 <div class="mb-4 text-center p-3 bg-gray-100 border border-gray-200 rounded-lg">
-                                    <p class="text-sm text-gray-600">Total Tagihan Bulan Ini</p>
+                                    <p class="text-sm text-gray-600">Total Tagihan</p>
                                     <p class="text-lg font-semibold text-gray-800">Rp. {{ number_format($activeBill->total_amount, 0, ',', '.') }}</p>
                                 </div>
 
@@ -94,14 +130,14 @@
                                 <!-- Tombol Aksi -->
                                 <div class="flex justify-end">
                                     @if($activeBill->status !== 'lunas')
-                                        <button id="paymentBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md text-sm flex items-center">
+                                        <a href="{{ route('gateway.payment.show', ['billingId' => $activeBill->id]) }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md text-sm flex items-center">
                                             <i class="fas fa-credit-card mr-2"></i>
                                             @if($activeBill->paid_amount > 0)
                                                 Bayar Sisa
                                             @else
                                                 Bayar Sekarang
                                             @endif
-                                        </button>
+                                        </a>
                                     @else
                                         <button class="bg-green-500 text-white px-4 py-2 rounded-md text-sm flex items-center" disabled>
                                             <i class="fas fa-check-circle mr-2"></i> Sudah Dibayar
@@ -110,11 +146,58 @@
                                 </div>
                             </div>
                         </div>
+                        @endif
+
+                        <!-- Daftar Tagihan Belum Lunas Lainnya -->
+                        <h3 class="text-md font-medium text-gray-700 mb-3">Tagihan Belum Lunas</h3>
+                        <div class="space-y-4">
+                            @foreach($unpaidBills as $bill)
+                                @if(!isset($activeBill) || $bill->id != $activeBill->id)
+                                <div class="bg-white border border-gray-200 hover-scale rounded-lg shadow-sm overflow-hidden">
+                                    <div class="flex justify-between items-center bg-gray-50 p-4 border-b border-gray-200">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-calendar-alt text-gray-500 mr-3"></i>
+                                            <div>
+                                                <h3 class="font-medium text-gray-800">Periode: {{ $bill->billing_month->format('F Y') }}</h3>
+                                                <p class="text-xs text-gray-500">Jatuh Tempo: {{ $bill->billing_month->endOfMonth()->format('d F Y') }}</p>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span class="px-3 py-1.5 rounded-full text-sm font-medium bg-red-100 text-red-700 border border-red-200">
+                                                {{ ucfirst($bill->status) }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <div class="flex flex-wrap justify-between items-center">
+                                            <div class="mb-2 md:mb-0">
+                                                <p class="text-sm text-gray-500">Total Tagihan</p>
+                                                <p class="font-semibold text-gray-800">Rp. {{ number_format($bill->total_amount, 0, ',', '.') }}</p>
+                                            </div>
+                                            <div class="mb-2 md:mb-0">
+                                                <p class="text-sm text-gray-500">Telah Dibayar</p>
+                                                <p class="font-medium text-green-700">Rp. {{ number_format($bill->paid_amount, 0, ',', '.') }}</p>
+                                            </div>
+                                            <div class="mb-2 md:mb-0">
+                                                <p class="text-sm text-gray-500">Sisa</p>
+                                                <p class="font-medium text-blue-700">Rp. {{ number_format($bill->total_amount - $bill->paid_amount, 0, ',', '.') }}</p>
+                                            </div>
+                                            <div class="mt-2 md:mt-0">
+                                                <a href="{{ route('gateway.payment.show', ['billingId' => $bill->id]) }}" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-md text-sm flex items-center">
+                                                    <i class="fas fa-credit-card mr-1"></i> Bayar
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
+                            @endforeach
+                        </div>
                     @else
                         <div class="flex items-center justify-center h-40 bg-gray-50 rounded-lg">
                             <div class="text-center">
                                 <i class="fas fa-file-invoice text-gray-400 text-4xl mb-3"></i>
-                                <p class="text-gray-500">Belum ada tagihan aktif saat ini</p>
+                                <p class="text-gray-500">Belum ada tagihan yang perlu dibayar</p>
                             </div>
                         </div>
                     @endif
@@ -285,68 +368,6 @@
                 Tutup
             </button>
         </div>
-    </div>
-</div>
-
-<!-- Modal Pembayaran -->
-<div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
-    <div class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4">
-        <div class="p-5 border-b">
-            <div class="flex justify-between items-center">
-                <h3 class="text-lg font-bold text-gray-800">Form Pembayaran</h3>
-                <button id="closePaymentModal" class="text-gray-400 hover:text-gray-600">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-        </div>
-        <form id="paymentForm" action="{{ route('resident.payment.submit') }}" method="POST" enctype="multipart/form-data">
-            @csrf
-            <div class="p-5">
-                <div class="space-y-4">
-                    @if(isset($activeBill))
-                    <input type="hidden" name="monthly_bill_id" value="{{ $activeBill->id }}">
-                    @endif
-
-                    <div>
-                        <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Pembayaran (Rp)</label>
-                        <input type="number" name="amount" id="amount"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                            @if(isset($activeBill)) max="{{ $activeBill->total_amount - $activeBill->paid_amount }}" @endif
-                            required>
-                        <p class="mt-1 text-sm text-gray-500">
-                            @if(isset($activeBill))
-                            Maksimal: Rp. {{ number_format($activeBill->total_amount - $activeBill->paid_amount, 0, ',', '.') }}
-                            @endif
-                        </p>
-                    </div>
-
-                    <div>
-                        <label for="payment_proof" class="block text-sm font-medium text-gray-700 mb-1">Upload Bukti Pembayaran</label>
-                        <div class="relative border border-gray-300 rounded-md">
-                            <input type="file" name="payment_proof" id="payment_proof"
-                                class="w-full px-3 py-2 border-none focus:outline-none focus:ring-blue-500" required
-                                accept="image/*">
-                        </div>
-                        <p class="mt-1 text-sm text-gray-500">Format: JPG, PNG, atau JPEG (maks. 5MB)</p>
-                    </div>
-
-                    <div>
-                        <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Catatan (opsional)</label>
-                        <textarea name="notes" id="notes" rows="3"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Tambahkan catatan jika diperlukan"></textarea>
-                    </div>
-                </div>
-            </div>
-            <div class="px-5 py-3 border-t flex justify-end space-x-3">
-                <button type="button" id="cancelPayment" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-md text-sm">
-                    Batal
-                </button>
-                <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md text-sm">
-                    Kirim Pembayaran
-                </button>
-            </div>
-        </form>
     </div>
 </div>
 @endsection
