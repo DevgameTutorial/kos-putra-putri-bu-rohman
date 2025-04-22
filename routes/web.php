@@ -65,6 +65,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Process payment
     Route::post('/gateway/payment/process', [GatewayPaymentController::class, 'processPayment'])->name('gateway.payment.process');
+
+    // Cancel transaction
+    Route::post('/gateway-payment/cancel-transaction', [GatewayPaymentController::class, 'cancelTransaction'])->name('gateway.payment.cancel');
 });
 
 // Midtrans Callback (tidak memerlukan auth)

@@ -689,4 +689,77 @@ class GatewayPaymentController extends Controller
             return response()->json(['status' => $status]);
         }
     }
+
+    /**
+     * Membatalkan transaksi yang sedang berlangsung
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function cancelTransaction(Request $request)
+    {
+        try {
+            $validated = $request->validate([
+                'billing_id' => 'required|exists:resident_monthly_bill,id',
+                'order_id' => 'required|string',
+            ]);
+
+            $billingId = $validated['billing_id'];
+            $orderId = $validated['order_id'];
+
+            // Cari transaksi berdasarkan order_id dan billing_id
+            $transaction = ResidentPaymentTransaction::where('order_id', $orderId)
+                ->where('monthly_bill_id', $billingId)
+                ->first();
+
+            if (!$transaction) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Transaksi tidak ditemukan'
+                ], 404);
+            }
+
+            // Pastikan pengguna hanya bisa membatalkan transaksinya sendiri
+            $billing = ResidentMonthlyBill::findOrFail($billingId);
+            $roomResident = RoomResident::findOrFail($billing->room_resident_id);
+
+            if ($roomResident->user_id != Auth::id() && !Auth::user()->hasRole('admin')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki akses untuk membatalkan transaksi ini'
+                ], 403);
+            }
+
+            // Batalkan transaksi - hapus data transaksi jika masih pending
+            if ($transaction->payment_status == 'pending' || $transaction->status == 'menunggu') {
+                // Catat log sebelum menghapus
+                \Log::info('Membatalkan transaksi', [
+                    'user_id' => Auth::id(),
+                    'transaction_id' => $transaction->id,
+                    'order_id' => $orderId,
+                    'billing_id' => $billingId
+                ]);
+
+                // Hapus transaksi
+                $transaction->delete();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Transaksi berhasil dibatalkan'
+                ]);
+            } else {
+                // Jika sudah settlement/capture, tidak bisa dibatalkan
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Transaksi sudah diproses dan tidak dapat dibatalkan'
+                ], 400);
+            }
+        } catch (\Exception $e) {
+            \Log::error('Error membatalkan transaksi: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }
