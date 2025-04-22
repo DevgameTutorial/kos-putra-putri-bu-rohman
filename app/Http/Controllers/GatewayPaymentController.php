@@ -12,6 +12,7 @@ use Carbon\Carbon;
 // Import Midtrans
 use Midtrans\Config;
 use Midtrans\Snap;
+use Midtrans\Transaction;
 // Import File Facade
 use Illuminate\Support\Facades\File;
 
@@ -23,10 +24,26 @@ class GatewayPaymentController extends Controller
     public function __construct()
     {
         // Set konfigurasi Midtrans
-        Config::$serverKey = env('MIDTRANS_SERVER_KEY', 'SB-Mid-server-YOUR_KEY');
-        Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+        $serverKey = env('MIDTRANS_SERVER_KEY', 'SB-Mid-server-YOUR_KEY');
+        $isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+
+        // Log konfigurasi untuk debugging (maskir sebagian key untuk keamanan)
+        $maskedKey = !empty($serverKey) ? substr($serverKey, 0, 10) . '...' . substr($serverKey, -5) : 'EMPTY_KEY';
+        \Log::info('Midtrans Configuration', [
+            'server_key_prefix' => $maskedKey,
+            'is_production' => $isProduction ? 'true' : 'false',
+            'client_key_exists' => !empty(env('MIDTRANS_CLIENT_KEY')) ? 'yes' : 'no'
+        ]);
+
+        Config::$serverKey = $serverKey;
+        Config::$isProduction = $isProduction;
         Config::$isSanitized = true;
         Config::$is3ds = true;
+
+        // Periksa apakah kunci API sudah dikonfigurasi
+        if ($serverKey == 'SB-Mid-server-YOUR_KEY' || empty($serverKey)) {
+            \Log::error('Midtrans server key belum dikonfigurasi dengan benar');
+        }
     }
 
     /**
@@ -91,29 +108,58 @@ class GatewayPaymentController extends Controller
             $amountToPay = $billing->total_amount - $billing->paid_amount;
             $user = $roomResident->user;
 
-            // Membuat parameter untuk Midtrans
-            $params = array(
-                'transaction_details' => array(
-                    'order_id' => $invoiceNumber . '-' . time(), // Tambahkan timestamp untuk memastikan unik
-                    'gross_amount' => (int) $amountToPay,
-                ),
-                'customer_details' => array(
-                    'first_name' => $user->fullname,
-                    'email' => $user->email,
-                    'phone' => $user->phone_number ?? '-',
-                ),
-                'item_details' => array(
-                    array(
-                        'id' => 'monthly_bill_' . $billing->id,
-                        'price' => (int) $amountToPay,
-                        'quantity' => 1,
-                        'name' => 'Tagihan Kos ' . $roomResident->room->room_number . ' - ' . $billing->billing_month->format('F Y'),
-                    )
-                ),
-            );
+            // Cek apakah ada transaksi pembayaran yang sedang berlangsung dan masih aktif (kurang dari 24 jam)
+            $pendingTransaction = ResidentPaymentTransaction::where('monthly_bill_id', $billing->id)
+                ->where('status', 'menunggu')
+                ->where('payment_status', 'pending')
+                ->whereNotNull('order_id')
+                ->whereNotNull('payment_token')
+                ->orderBy('created_at', 'desc')
+                ->first();
 
-            // Dapatkan Snap Token dari Midtrans
-            $snapToken = Snap::getSnapToken($params);
+            $snapToken = null;
+            $orderId = null;
+            $paymentInfo = null;
+
+            if ($pendingTransaction) {
+                // Cek apakah transaksi masih aktif (kurang dari 24 jam)
+                $pendingTime = Carbon::parse($pendingTransaction->created_at);
+                $isExpired = $pendingTime->diffInHours(Carbon::now()) >= 24;
+
+                if (!$isExpired) {
+                    // Gunakan token yang sudah ada
+                    $snapToken = $pendingTransaction->payment_token;
+                    $orderId = $pendingTransaction->order_id;
+
+                    // Cek status terbaru dari Midtrans
+                    try {
+                        $midtransStatus = Transaction::status($orderId);
+                        $paymentInfo = $this->formatPaymentInfo($midtransStatus);
+
+                        // Update status jika berubah
+                        if ($midtransStatus->transaction_status != $pendingTransaction->payment_status) {
+                            $pendingTransaction->payment_status = $midtransStatus->transaction_status;
+                            $pendingTransaction->save();
+
+                            // Jika pembayaran berhasil, proses pembayaran
+                            if ($midtransStatus->transaction_status == 'settlement' || $midtransStatus->transaction_status == 'capture') {
+                                $this->finalizePayment($pendingTransaction, $midtransStatus);
+
+                                // Redirect dengan pesan sukses
+                                return redirect()->route('gateway.payment.show', ['billingId' => $billing->id])
+                                    ->with('payment_status', 'success')
+                                    ->with('payment_message', 'Pembayaran berhasil diproses. Terima kasih!');
+                            }
+                        }
+                    } catch (\Exception $e) {
+                        \Log::error('Error checking Midtrans status: ' . $e->getMessage());
+                        // Lanjutkan proses meskipun error saat cek status
+                    }
+                } else {
+                    // Hapus transaksi kadaluarsa dari database jika sudah lebih dari 24 jam
+                    $pendingTransaction->delete();
+                }
+            }
 
             return view('resident-layouts.gateway-payment', [
                 'billing' => [
@@ -126,7 +172,9 @@ class GatewayPaymentController extends Controller
                     'amount' => $amountToPay,
                     'status' => $billing->status
                 ],
-                'snap_token' => $snapToken
+                'snap_token' => $snapToken,
+                'order_id' => $orderId,
+                'payment_info' => $paymentInfo
             ]);
 
         } catch (\Exception $e) {
@@ -137,6 +185,95 @@ class GatewayPaymentController extends Controller
             return redirect()->route('resident.billing-overview')
                 ->with('error', 'Terjadi kesalahan saat memproses pembayaran: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Format informasi pembayaran dari response Midtrans
+     *
+     * @param object $midtransStatus
+     * @return array
+     */
+    private function formatPaymentInfo($midtransStatus)
+    {
+        $paymentInfo = [
+            'transaction_id' => $midtransStatus->transaction_id ?? '',
+            'status' => $midtransStatus->transaction_status ?? 'pending',
+            'payment_type' => $midtransStatus->payment_type ?? '',
+            'time' => isset($midtransStatus->transaction_time) ? Carbon::parse($midtransStatus->transaction_time)->format('d M Y H:i:s') : '',
+            'instructions' => []
+        ];
+
+        // Virtual Account
+        if (!empty($midtransStatus->va_numbers)) {
+            foreach ($midtransStatus->va_numbers as $va) {
+                $paymentInfo['instructions'][] = [
+                    'type' => 'Virtual Account ' . strtoupper($va->bank),
+                    'account_number' => $va->va_number,
+                    'bank' => $va->bank
+                ];
+            }
+        }
+
+        // QRIS
+        if (!empty($midtransStatus->actions)) {
+            foreach ($midtransStatus->actions as $action) {
+                if ($action->name == 'generate-qr-code') {
+                    $paymentInfo['instructions'][] = [
+                        'type' => 'QRIS',
+                        'url' => $action->url
+                    ];
+                }
+            }
+        }
+
+        // E-Wallet
+        if (!empty($midtransStatus->permata_va_number)) {
+            $paymentInfo['instructions'][] = [
+                'type' => 'Permata VA',
+                'account_number' => $midtransStatus->permata_va_number
+            ];
+        }
+
+        // Convenience Store
+        if (!empty($midtransStatus->payment_code)) {
+            $paymentInfo['instructions'][] = [
+                'type' => ucfirst($midtransStatus->store) . ' Payment Code',
+                'code' => $midtransStatus->payment_code
+            ];
+        }
+
+        return $paymentInfo;
+    }
+
+    /**
+     * Finalisasi pembayaran yang berhasil
+     *
+     * @param ResidentPaymentTransaction $transaction
+     * @param object $midtransStatus
+     * @return void
+     */
+    private function finalizePayment($transaction, $midtransStatus)
+    {
+        $billing = ResidentMonthlyBill::findOrFail($transaction->monthly_bill_id);
+        $roomResident = RoomResident::findOrFail($billing->room_resident_id);
+        $user = User::findOrFail($roomResident->user_id);
+
+        // Update status transaksi
+        $transaction->status = 'disetujui';
+        $transaction->payment_status = $midtransStatus->transaction_status;
+        $transaction->payment_method = $midtransStatus->payment_type;
+        $transaction->payment_proof = $this->getPaymentProofPath($user->uid, $midtransStatus->transaction_id);
+        $transaction->processed_at = Carbon::now();
+        $transaction->processed_by = Auth::id() ?? 1; // Default to admin if not logged in
+        $transaction->notes = 'Pembayaran via Midtrans: ' . $midtransStatus->payment_type . ' (ID: ' . $midtransStatus->transaction_id . ')';
+        $transaction->save();
+
+        // Update billing
+        $billing->paid_amount += $transaction->amount;
+        if ($billing->paid_amount >= $billing->total_amount) {
+            $billing->status = 'lunas';
+        }
+        $billing->save();
     }
 
     /**
@@ -169,9 +306,59 @@ class GatewayPaymentController extends Controller
                 return response()->json(['error' => 'Tagihan sudah dibayar'], 400);
             }
 
+            // Periksa apakah ada transaksi pending untuk billing ini yang belum selesai
+            $pendingTransaction = ResidentPaymentTransaction::where('monthly_bill_id', $billingId)
+                ->where('status', 'menunggu')
+                ->where('payment_status', 'pending')
+                ->whereNotNull('order_id')
+                ->whereNotNull('payment_token')
+                ->orderBy('created_at', 'desc')
+                ->first();
+
+            if ($pendingTransaction) {
+                // Cek berapa lama transaksi sudah pending (jika lebih dari 24 jam, buat transaksi baru)
+                $pendingTime = Carbon::parse($pendingTransaction->created_at);
+                $isExpired = $pendingTime->diffInHours(Carbon::now()) >= 24;
+
+                if (!$isExpired) {
+                    // Jika transaksi masih aktif (belum 24 jam), coba dapatkan status dari Midtrans
+                    try {
+                        $midtransStatus = Transaction::status($pendingTransaction->order_id);
+                        $paymentInfo = $this->formatPaymentInfo($midtransStatus);
+
+                        // Kembalikan pesan untuk melanjutkan transaksi yang ada
+                        return response()->json([
+                            'error' => 'Ada transaksi yang sedang berlangsung',
+                            'message' => 'Anda memiliki transaksi pembayaran yang sedang diproses. Silakan periksa metode pembayaran yang sudah dipilih sebelumnya atau tunggu hingga transaksi berakhir (24 jam).',
+                            'payment_info' => $paymentInfo,
+                            'success' => false
+                        ], 409); // 409 Conflict
+                    } catch (\Exception $midtransError) {
+                        // Jika gagal mendapatkan status dari Midtrans, log error dan lanjutkan
+                        \Log::warning('Gagal mendapatkan status Midtrans: ' . $midtransError->getMessage() . ' untuk order_id: ' . $pendingTransaction->order_id);
+
+                        // Hapus transaksi yang error dari database
+                        $pendingTransaction->delete();
+
+                        // Lanjutkan proses untuk membuat transaksi baru
+                    }
+                } else {
+                    // Hapus transaksi kadaluarsa dari database jika sudah lebih dari 24 jam
+                    $pendingTransaction->delete();
+                }
+            }
+
             // Hitung jumlah yang harus dibayar
             $amountToPay = $billing->total_amount - $billing->paid_amount;
             $user = $roomResident->user;
+
+            // Log untuk debugging
+            \Log::info('Membuat parameter Midtrans', [
+                'order_id' => $orderId,
+                'amount' => $amountToPay,
+                'user' => $user->fullname,
+                'email' => $user->email
+            ]);
 
             // Membuat parameter untuk Midtrans dengan order_id yang unik
             $params = array(
@@ -194,11 +381,108 @@ class GatewayPaymentController extends Controller
                 ),
             );
 
-            // Dapatkan Snap Token baru dari Midtrans
-            $snapToken = Snap::getSnapToken($params);
-            return response()->json(['snap_token' => $snapToken, 'success' => true]);
+            try {
+                // Dapatkan Snap Token baru dari Midtrans
+                $snapToken = Snap::getSnapToken($params);
+
+                // Buat transaksi baru
+                $transaction = new ResidentPaymentTransaction();
+                $transaction->monthly_bill_id = $billingId;
+                $transaction->amount = $amountToPay;
+                $transaction->payment_proof = '-';
+                $transaction->paid_at = Carbon::now();
+                $transaction->status = 'menunggu';
+                $transaction->order_id = $orderId;
+                $transaction->payment_token = $snapToken;
+                $transaction->payment_status = 'pending';
+                $transaction->save();
+
+                return response()->json([
+                    'snap_token' => $snapToken,
+                    'success' => true,
+                    'order_id' => $orderId
+                ]);
+            } catch (\Exception $snapError) {
+                // Log error detail untuk debugging
+                \Log::error('Midtrans Snap Error: ' . $snapError->getMessage(), [
+                    'error_trace' => $snapError->getTraceAsString(),
+                    'params' => $params
+                ]);
+
+                return response()->json([
+                    'error' => 'Gagal mendapatkan token Midtrans: ' . $snapError->getMessage(),
+                    'success' => false
+                ], 500);
+            }
         } catch (\Exception $e) {
-            \Log::error('Midtrans Token Error: ' . $e->getMessage());
+            // Log error detail untuk debugging
+            \Log::error('Midtrans Token Error: ' . $e->getMessage(), [
+                'error_trace' => $e->getTraceAsString(),
+                'request_data' => $request->all()
+            ]);
+
+            return response()->json([
+                'error' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                'success' => false
+            ], 500);
+        }
+    }
+
+    /**
+     * Cek status pembayaran dari Midtrans
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function checkPaymentStatus(Request $request)
+    {
+        try {
+            $request->validate([
+                'order_id' => 'required|string',
+                'billing_id' => 'required|exists:resident_monthly_bill,id'
+            ]);
+
+            $orderId = $request->order_id;
+            $billingId = $request->billing_id;
+
+            // Cek apakah transaksi ada di database
+            $transaction = ResidentPaymentTransaction::where('order_id', $orderId)
+                ->where('monthly_bill_id', $billingId)
+                ->first();
+
+            if (!$transaction) {
+                return response()->json(['error' => 'Transaksi tidak ditemukan atau sudah kadaluarsa'], 404);
+            }
+
+            // Cek status di Midtrans
+            $midtransStatus = Transaction::status($orderId);
+            $paymentInfo = $this->formatPaymentInfo($midtransStatus);
+
+            // Update status transaksi jika berubah
+            if ($midtransStatus->transaction_status != $transaction->payment_status) {
+                $transaction->payment_status = $midtransStatus->transaction_status;
+                $transaction->save();
+
+                // Jika pembayaran berhasil, proses pembayaran
+                if ($midtransStatus->transaction_status == 'settlement' || $midtransStatus->transaction_status == 'capture') {
+                    $this->finalizePayment($transaction, $midtransStatus);
+                    return response()->json([
+                        'success' => true,
+                        'status' => 'success',
+                        'message' => 'Pembayaran berhasil diproses',
+                        'payment_info' => $paymentInfo
+                    ]);
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'status' => $midtransStatus->transaction_status,
+                'payment_info' => $paymentInfo
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Error checking payment status: ' . $e->getMessage());
             return response()->json(['error' => $e->getMessage(), 'success' => false], 500);
         }
     }
@@ -242,28 +526,40 @@ class GatewayPaymentController extends Controller
                 ->with('info', 'Tagihan ini sudah dibayar.');
         }
 
-        // Hitung jumlah yang harus dibayar
-        $amountToPay = $billing->total_amount - $billing->paid_amount;
+        // Cari transaksi yang sudah ada berdasarkan order_id
+        $transaction = ResidentPaymentTransaction::where('order_id', $orderId)
+            ->where('monthly_bill_id', $billingId)
+            ->first();
+
+        if (!$transaction) {
+            // Jika tidak ada, buat transaksi baru
+            $transaction = new ResidentPaymentTransaction();
+            $transaction->monthly_bill_id = $billingId;
+            $transaction->amount = $billing->total_amount - $billing->paid_amount;
+            $transaction->payment_proof = '-';
+            $transaction->paid_at = Carbon::now();
+            $transaction->order_id = $orderId;
+        }
+
+        // Update status transaksi
+        $transaction->payment_method = $validated['payment_method'];
+        $transaction->payment_status = $transactionStatus;
 
         // Jika status transaksi adalah success atau settlement
         if ($transactionStatus == 'capture' || $transactionStatus == 'settlement') {
             // Dapatkan path bukti pembayaran menggunakan uid
             $paymentProofPath = $this->getPaymentProofPath($userUid, $transactionId);
 
-            // Buat record pembayaran
-            $payment = new ResidentPaymentTransaction();
-            $payment->monthly_bill_id = $billing->id;
-            $payment->amount = $amountToPay;
-            $payment->payment_proof = $paymentProofPath;
-            $payment->paid_at = Carbon::now();
-            $payment->notes = 'Pembayaran via Midtrans: ' . $validated['payment_method'] . ' (ID: ' . $transactionId . ')';
-            $payment->status = 'disetujui'; // Auto approve untuk payment gateway
-            $payment->processed_at = Carbon::now();
-            $payment->processed_by = Auth::id();
-            $payment->save();
+            // Update transaksi
+            $transaction->payment_proof = $paymentProofPath;
+            $transaction->notes = 'Pembayaran via Midtrans: ' . $validated['payment_method'] . ' (ID: ' . $transactionId . ')';
+            $transaction->status = 'disetujui'; // Auto approve untuk payment gateway
+            $transaction->processed_at = Carbon::now();
+            $transaction->processed_by = Auth::id();
+            $transaction->save();
 
             // Update jumlah yang telah dibayar pada tagihan
-            $billing->paid_amount += $amountToPay;
+            $billing->paid_amount += $transaction->amount;
 
             // Update status tagihan jika sudah lunas
             if ($billing->paid_amount >= $billing->total_amount) {
@@ -277,10 +573,14 @@ class GatewayPaymentController extends Controller
                 ->with('payment_status', 'success')
                 ->with('payment_message', 'Pembayaran berhasil diproses. Terima kasih!');
         } else {
-            // Jika pembayaran gagal
+            // Jika pembayaran masih pending, simpan status
+            $transaction->status = 'menunggu';
+            $transaction->save();
+
+            // Redirect dengan status pending
             return redirect()->route('gateway.payment.show', ['billingId' => $billing->id])
-                ->with('payment_status', 'failed')
-                ->with('payment_message', 'Pembayaran gagal diproses. Status: ' . $transactionStatus);
+                ->with('payment_status', 'pending')
+                ->with('payment_message', 'Pembayaran sedang diproses. Status: ' . $transactionStatus);
         }
     }
 
@@ -306,82 +606,87 @@ class GatewayPaymentController extends Controller
         $paymentType = $notification->payment_type;
         $transactionId = $notification->transaction_id;
 
-        // Ambil billing berdasarkan order ID
-        // Sekarang order_id bisa berupa string apa saja
-        // Kita perlu mengekstrak ID tagihan dari order_id
-        $billingId = null;
+        // Cari transaksi berdasarkan order_id
+        $transaction = ResidentPaymentTransaction::where('order_id', $orderId)->first();
 
-        // Cek apakah order_id mengikuti format lama INV-xxxxxx
-        if (strpos($orderId, 'INV-') === 0 && strlen($orderId) === 10) {
-            $billingId = (int) substr($orderId, 4);
-        }
-        // Format baru: INV-xxxxxx-timestamp
-        elseif (strpos($orderId, 'INV-') === 0) {
-            $parts = explode('-', $orderId);
-            if (count($parts) >= 2) {
-                $billingId = (int) $parts[1];
-            }
-        }
+        if ($transaction) {
+            // Jika transaksi ditemukan, update statusnya
+            $transaction->payment_status = $status;
+            $transaction->payment_method = $paymentType;
 
-        if (!$billingId) {
-            return response()->json(['status' => 'error', 'message' => 'Cannot extract billing ID from order_id'], 400);
-        }
+            if ($status == 'capture' || $status == 'settlement') {
+                // Pembayaran berhasil, update status
+                $billing = ResidentMonthlyBill::findOrFail($transaction->monthly_bill_id);
+                $roomResident = RoomResident::findOrFail($billing->room_resident_id);
+                $user = User::findOrFail($roomResident->user_id);
 
-        $billing = ResidentMonthlyBill::find($billingId);
+                // Set bukti pembayaran
+                $transaction->payment_proof = $this->getPaymentProofPath($user->uid, $transactionId);
+                $transaction->notes = 'Pembayaran via Midtrans: ' . $paymentType . ' (ID: ' . $transactionId . ')';
+                $transaction->status = 'disetujui';
+                $transaction->processed_at = Carbon::now();
 
-        if (!$billing) {
-            return response()->json(['status' => 'error', 'message' => 'Billing not found'], 404);
-        }
-
-        // Dapatkan informasi pengguna
-        $roomResident = RoomResident::findOrFail($billing->room_resident_id);
-        $user = User::findOrFail($roomResident->user_id);
-        $userUid = $user->uid;
-
-        // Cek apakah sudah ada transaksi pembayaran untuk tagihan ini dengan referensi yang sama
-        $existingTransaction = ResidentPaymentTransaction::where('monthly_bill_id', $billing->id)
-            ->where('notes', 'like', '%'.$transactionId.'%')
-            ->first();
-
-        if ($status == 'capture' || $status == 'settlement') {
-            // Pembayaran berhasil
-
-            // Buat record pembayaran jika belum ada
-            if (!$existingTransaction) {
-                // Hitung jumlah yang harus dibayar
-                $amountToPay = $billing->total_amount - $billing->paid_amount;
-
-                // Dapatkan path bukti pembayaran menggunakan uid
-                $paymentProofPath = $this->getPaymentProofPath($userUid, $transactionId);
-
-                $payment = new ResidentPaymentTransaction();
-                $payment->monthly_bill_id = $billing->id;
-                $payment->amount = $amountToPay;
-                $payment->payment_proof = $paymentProofPath;
-                $payment->paid_at = Carbon::now();
-                $payment->notes = 'Pembayaran via Midtrans: ' . $paymentType . ' (ID: ' . $transactionId . ')';
-                $payment->status = 'disetujui';
-                $payment->processed_at = Carbon::now();
-                $payment->save();
-
-                // Update jumlah yang telah dibayar pada tagihan
-                $billing->paid_amount += $amountToPay;
-
-                // Update status tagihan jika sudah lunas
+                // Update billing
+                $billing->paid_amount += $transaction->amount;
                 if ($billing->paid_amount >= $billing->total_amount) {
                     $billing->status = 'lunas';
                 }
-
                 $billing->save();
             }
 
+            $transaction->save();
             return response()->json(['status' => 'success']);
-        } elseif ($status == 'pending') {
-            // Pembayaran pending
-            return response()->json(['status' => 'pending']);
         } else {
-            // Pembayaran gagal atau dibatalkan
-            return response()->json(['status' => 'failed']);
+            // Ekstrak ID tagihan dari order_id
+            $billingId = null;
+
+            // Format: INV-xxxxxx-timestamp
+            if (strpos($orderId, 'INV-') === 0) {
+                $parts = explode('-', $orderId);
+                if (count($parts) >= 2) {
+                    $billingId = (int) substr($parts[1], 0, 6);
+                }
+            }
+
+            if (!$billingId) {
+                return response()->json(['status' => 'error', 'message' => 'Cannot extract billing ID from order_id'], 400);
+            }
+
+            $billing = ResidentMonthlyBill::find($billingId);
+
+            if (!$billing) {
+                return response()->json(['status' => 'error', 'message' => 'Billing not found'], 404);
+            }
+
+            $roomResident = RoomResident::findOrFail($billing->room_resident_id);
+            $user = User::findOrFail($roomResident->user_id);
+
+            if ($status == 'capture' || $status == 'settlement') {
+                // Buat transaksi baru
+                $transaction = new ResidentPaymentTransaction();
+                $transaction->monthly_bill_id = $billing->id;
+                $transaction->amount = $billing->total_amount - $billing->paid_amount;
+                $transaction->payment_proof = $this->getPaymentProofPath($user->uid, $transactionId);
+                $transaction->paid_at = Carbon::now();
+                $transaction->notes = 'Pembayaran via Midtrans: ' . $paymentType . ' (ID: ' . $transactionId . ')';
+                $transaction->status = 'disetujui';
+                $transaction->processed_at = Carbon::now();
+                $transaction->order_id = $orderId;
+                $transaction->payment_method = $paymentType;
+                $transaction->payment_status = $status;
+                $transaction->save();
+
+                // Update billing
+                $billing->paid_amount += $transaction->amount;
+                if ($billing->paid_amount >= $billing->total_amount) {
+                    $billing->status = 'lunas';
+                }
+                $billing->save();
+
+                return response()->json(['status' => 'success']);
+            }
+
+            return response()->json(['status' => $status]);
         }
     }
 }

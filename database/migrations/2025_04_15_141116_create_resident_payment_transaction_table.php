@@ -21,6 +21,10 @@ return new class extends Migration
             $table->string('status')->default('menunggu'); // disetujui, ditolak, menunggu
             $table->timestamp('processed_at')->nullable();
             $table->foreignId('processed_by')->nullable()->constrained('users');
+            $table->string('order_id')->nullable(); // Menyimpan order_id Midtrans
+            $table->string('payment_token')->nullable(); // Menyimpan payment token Midtrans
+            $table->string('payment_method')->nullable(); // Menyimpan metode pembayaran
+            $table->string('payment_status')->nullable(); // Menyimpan status pembayaran dari gateway
             $table->timestamps();
         });
     }

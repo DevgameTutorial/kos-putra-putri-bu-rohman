@@ -53,12 +53,22 @@ Route::post('/resident/billing/payment', [BillingOverviewController::class, 'sub
     ->name('resident.payment.submit');
 
 // Payment Gateway Routes
-Route::middleware(['auth'])->group(function () {
-    Route::get('/resident/payment/gateway/{billingId}', [GatewayPaymentController::class, 'showPaymentPage'])->name('gateway.payment.show');
-    Route::post('/resident/payment/process', [GatewayPaymentController::class, 'processPayment'])->name('gateway.payment.process');
-    Route::post('/resident/payment/callback', [GatewayPaymentController::class, 'paymentCallback'])->name('gateway.payment.callback');
-    Route::post('/resident/payment/get-token', [GatewayPaymentController::class, 'getNewSnapToken'])->name('gateway.payment.get-token');
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Show payment page
+    Route::get('/gateway/payment/{billingId}', [GatewayPaymentController::class, 'showPaymentPage'])->name('gateway.payment.show');
+
+    // Get new snap token
+    Route::post('/gateway/payment/get-token', [GatewayPaymentController::class, 'getNewSnapToken'])->name('gateway.payment.get-token');
+
+    // Check payment status
+    Route::post('/gateway/payment/check-status', [GatewayPaymentController::class, 'checkPaymentStatus'])->name('gateway.payment.check-status');
+
+    // Process payment
+    Route::post('/gateway/payment/process', [GatewayPaymentController::class, 'processPayment'])->name('gateway.payment.process');
 });
+
+// Midtrans Callback (tidak memerlukan auth)
+Route::post('/gateway/payment/callback', [GatewayPaymentController::class, 'paymentCallback'])->name('gateway.payment.callback');
 
 // Room Listing Routes (untuk pengguna)
 Route::get('/rooms', [RoomListingController::class, 'index'])->name('anyone.room-listing');

@@ -29,6 +29,10 @@ class ResidentPaymentTransaction extends Model
         'status',
         'processed_at',
         'processed_by',
+        'order_id',
+        'payment_token',
+        'payment_method',
+        'payment_status',
     ];
 
     /**
