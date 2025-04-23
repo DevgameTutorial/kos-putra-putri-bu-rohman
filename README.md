@@ -1,3 +1,31 @@
+# Sistem Manajemen Kos Putra Putri Bu Rohman
+
+## Tentang Proyek
+
+Proyek ini adalah sistem manajemen kos berbasis web yang dikembangkan untuk Kos Putra Putri Bu Rohman. Sistem ini bertujuan untuk memudahkan pengelolaan kos, termasuk manajemen kamar, penghuni, pembayaran, dan komunikasi antara pemilik kos dengan penghuni.
+
+### Fitur Utama
+
+- **Manajemen Kamar**: Pencatatan informasi kamar, status ketersediaan, dan fasilitas
+- **Manajemen Penghuni**: Pendaftaran, persetujuan, dan pengelolaan data penghuni
+- **Sistem Pembayaran**: Pencatatan dan pengelolaan tagihan sewa kamar
+- **Dashboard Admin**: Panel kontrol untuk pemilik/admin kos
+- **Portal Penghuni**: Akses informasi dan layanan untuk penghuni
+- **Pencarian Kamar**: Fitur untuk calon penghuni mencari kamar yang tersedia
+
+### Tujuan
+
+Sistem ini dikembangkan dengan tujuan:
+1. Meningkatkan efisiensi pengelolaan kos
+2. Mempermudah proses administrasi dan pembayaran
+3. Meningkatkan komunikasi antara pemilik dan penghuni
+4. Menyediakan platform pencarian kamar yang mudah digunakan untuk calon penghuni
+
+## Teknologi
+
+Proyek ini dibangun menggunakan Laravel sebagai framework utama, dengan Tailwind CSS untuk antarmuka pengguna.
+
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
