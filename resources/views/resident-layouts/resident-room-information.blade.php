@@ -191,6 +191,7 @@ use Illuminate\Support\Str;
                                     <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Jumlah Total</th>
                                     <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Jumlah Dibayar</th>
                                     <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Status</th>
+                                    <th class="py-3 px-4 text-left font-semibold whitespace-nowrap">Transaksi</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -204,12 +205,120 @@ use Illuminate\Support\Str;
                                             {{ ucfirst($bill->status) }}
                                         </span>
                                     </td>
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        @if(count($bill->paymentTransactions) > 0)
+                                            <button
+                                                onclick="openTransactionModal('{{ $bill->id }}')"
+                                                class="px-3 py-1 bg-blue-500 text-white text-xs rounded-md hover:bg-blue-600 transition-colors"
+                                            >
+                                                Lihat Transaksi ({{ count($bill->paymentTransactions) }})
+                                            </button>
+                                        @else
+                                            <span class="text-gray-500 text-sm">Belum ada transaksi</span>
+                                        @endif
+                                    </td>
                                 </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 </div>
+
+                <!-- Modal Transaksi Pembayaran -->
+                @foreach($roomResident->monthlyBills as $bill)
+                    @if(count($bill->paymentTransactions) > 0)
+                    <div id="transactionModal-{{ $bill->id }}" class="fixed inset-0 z-50 hidden overflow-auto bg-black bg-opacity-75 flex items-center justify-center p-4">
+                        <div class="relative bg-white rounded-lg shadow-xl w-full max-w-4xl">
+                            <!-- Header modal -->
+                            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                                <h3 class="text-lg font-semibold text-gray-800">
+                                    Detail Transaksi - {{ $bill->billing_month->format('F Y') }}
+                                </h3>
+                                <button onclick="closeTransactionModal('{{ $bill->id }}')" class="text-gray-400 hover:text-gray-600">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Konten modal -->
+                            <div class="p-6">
+                                <div class="mb-4 p-4 bg-blue-50 rounded-lg">
+                                    <div class="flex justify-between mb-2">
+                                        <span class="font-medium">Total Tagihan:</span>
+                                        <span class="font-semibold">Rp {{ number_format($bill->total_amount, 0, ',', '.') }}</span>
+                                    </div>
+                                    <div class="flex justify-between mb-2">
+                                        <span class="font-medium">Total Dibayar:</span>
+                                        <span class="font-semibold text-green-600">Rp {{ number_format($bill->paid_amount, 0, ',', '.') }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="font-medium">Status:</span>
+                                        <span class="px-2 py-1 rounded-full text-xs text-white {{ $bill->status === 'lunas' ? 'bg-green-500' : 'bg-yellow-500' }}">
+                                            {{ ucfirst($bill->status) }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-100">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Metode</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bukti</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white divide-y divide-gray-200">
+                                            @foreach($bill->paymentTransactions as $transaction)
+                                            <tr>
+                                                <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                                    {{ $transaction->paid_at->format('d M Y H:i') }}
+                                                </td>
+                                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                    Rp {{ number_format($transaction->amount, 0, ',', '.') }}
+                                                </td>
+                                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                                                    {{ $transaction->payment_method ?? 'Manual' }}
+                                                </td>
+                                                <td class="px-4 py-3 whitespace-nowrap">
+                                                    <span class="px-2 py-1 text-xs rounded-full
+                                                        {{ $transaction->status === 'disetujui' ? 'bg-green-100 text-green-800' :
+                                                           ($transaction->status === 'ditolak' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                                        {{ ucfirst($transaction->status) }}
+                                                    </span>
+                                                </td>
+                                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                                                    @if($transaction->payment_proof)
+                                                        <button
+                                                            onclick="openPaymentProofModal('{{ $transaction->payment_proof }}', '{{ $transaction->paid_at->format('d M Y') }}')"
+                                                            class="text-blue-500 hover:text-blue-700 underline"
+                                                        >
+                                                            Lihat Bukti
+                                                        </button>
+                                                    @else
+                                                        <span class="text-gray-400">Tidak ada</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                @if(!empty($transaction->notes))
+                                <div class="mt-4 p-4 bg-yellow-50 rounded-lg">
+                                    <h4 class="font-medium text-yellow-800 mb-2">Catatan Transaksi:</h4>
+                                    <p class="text-gray-700">{{ $transaction->notes }}</p>
+                                </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+                @endforeach
             @else
                 <div class="bg-gray-50 p-5 rounded-lg text-center border border-gray-200 shadow-sm">
                     <p class="text-gray-500">Belum ada riwayat pembayaran</p>
@@ -243,6 +352,30 @@ use Illuminate\Support\Str;
             </div>
             <div class="flex items-center justify-center p-4">
                 <img id="modalImage" src="" alt="Foto Kamar Diperbesar" class="max-w-full max-h-[80vh] object-contain">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Bukti Pembayaran -->
+<div id="paymentProofModal" class="fixed inset-0 z-50 hidden overflow-auto bg-black bg-opacity-75 flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full">
+        <!-- Header modal -->
+        <div class="absolute top-0 right-0 p-2 z-50">
+            <button onclick="closePaymentProofModal()" class="bg-white rounded-full p-2 shadow-lg hover:bg-gray-200 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Konten modal -->
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div class="p-3 text-center border-b">
+                <h3 id="paymentProofTitle" class="text-lg font-semibold text-gray-800">Bukti Pembayaran</h3>
+            </div>
+            <div class="flex items-center justify-center p-4">
+                <img id="paymentProofImage" src="" alt="Bukti Pembayaran" class="max-w-full max-h-[80vh] object-contain">
             </div>
         </div>
     </div>

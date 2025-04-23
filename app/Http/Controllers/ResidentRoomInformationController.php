@@ -24,10 +24,10 @@ class ResidentRoomInformationController extends Controller
                 ->with('error', 'Anda tidak memiliki akses untuk melihat informasi kamar.');
         }
 
-        // Ambil data kamar aktif dari pengguna (eager load room dan monthlyBills)
+        // Ambil data kamar aktif dari pengguna (eager load room, monthlyBills dan transaksi pembayaran)
         $roomResident = RoomResident::where('user_id', $user->id)
             ->where('status', 'aktif')
-            ->with(['room', 'monthlyBills'])
+            ->with(['room', 'monthlyBills.paymentTransactions'])
             ->first();
 
         return view('resident-layouts.resident-room-information', compact('roomResident'));

@@ -139,7 +139,7 @@
             <div class="bg-white rounded-lg shadow p-4">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-lg font-bold text-gray-800">Pembayaran Terakhir</h2>
-                    <a href="#" class="text-blue-600 text-sm hover:underline">Lihat Semua</a>
+                    <a href="{{ route('admin.billing.control') }}" class="text-blue-600 text-sm hover:underline">Lihat Semua</a>
                 </div>
 
                 @if(isset($pembayaranTerakhir) && count($pembayaranTerakhir) > 0)
@@ -149,23 +149,39 @@
                                 <tr class="bg-gray-100">
                                     <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Nama</th>
                                     <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Kamar</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Tanggal</th>
                                     <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Jumlah</th>
                                     <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Status</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($pembayaranTerakhir as $pembayaran)
-                                <tr class="border-b">
-                                    <td class="px-4 py-3">{{ $pembayaran->nama }}</td>
-                                    <td class="px-4 py-3">{{ $pembayaran->kamar }}</td>
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="px-4 py-3">{{ $pembayaran->nama ?: 'Tidak diketahui' }}</td>
+                                    <td class="px-4 py-3">{{ $pembayaran->kamar ?: '-' }}</td>
+                                    <td class="px-4 py-3">{{ $pembayaran->tanggal }}</td>
                                     <td class="px-4 py-3">Rp {{ number_format($pembayaran->jumlah, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3">
                                         <span class="px-2 py-1 text-xs rounded-full
                                             @if($pembayaran->status == 'Menunggu') status-menunggu
-                                            @elseif($pembayaran->status == 'Berhasil') status-berhasil
-                                            @else status-gagal @endif">
+                                            @elseif($pembayaran->status == 'Disetujui' || $pembayaran->status == 'Berhasil') status-berhasil
+                                            @elseif($pembayaran->status == 'Ditolak') status-gagal
+                                            @else status-menunggu @endif">
                                             {{ $pembayaran->status }}
                                         </span>
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        @if($pembayaran->resident_id)
+                                            <a href="{{ route('admin.billing.manage', $pembayaran->resident_id) }}"
+                                               class="text-blue-600 hover:text-blue-800 text-sm">
+                                                <i class="fas fa-eye mr-1"></i> Lihat Detail
+                                            </a>
+                                        @else
+                                            <span class="text-gray-400 text-sm">
+                                                <i class="fas fa-eye mr-1"></i> Tidak tersedia
+                                            </span>
+                                        @endif
                                     </td>
                                 </tr>
                                 @endforeach

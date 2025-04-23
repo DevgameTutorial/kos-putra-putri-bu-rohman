@@ -63,8 +63,8 @@
                                 <div class="flex items-center">
                                     <i class="fas fa-calendar-alt text-blue-500 mr-3 text-xl"></i>
                                     <div>
-                                        <h3 class="font-medium text-gray-800">Periode: {{ $activeBill->billing_month->format('F Y') }}</h3>
-                                        <p class="text-xs text-gray-500">Jatuh Tempo: {{ $activeBill->billing_month->endOfMonth()->format('d F Y') }}</p>
+                                        <h3 class="font-medium text-gray-800">Periode: {{ Carbon\Carbon::parse($activeBill->billing_month)->isoFormat('MMMM Y') }}</h3>
+                                        <p class="text-xs text-gray-500">Jatuh Tempo: {{ Carbon\Carbon::parse($activeBill->billing_month)->isoFormat('D MMMM Y') }}</p>
                                     </div>
                                 </div>
                                 <div>
@@ -158,8 +158,8 @@
                                         <div class="flex items-center">
                                             <i class="fas fa-calendar-alt text-gray-500 mr-3"></i>
                                             <div>
-                                                <h3 class="font-medium text-gray-800">Periode: {{ $bill->billing_month->format('F Y') }}</h3>
-                                                <p class="text-xs text-gray-500">Jatuh Tempo: {{ $bill->billing_month->endOfMonth()->format('d F Y') }}</p>
+                                                <h3 class="font-medium text-gray-800">Periode: {{ Carbon\Carbon::parse($bill->billing_month)->isoFormat('MMMM Y') }}</h3>
+                                                <p class="text-xs text-gray-500">Jatuh Tempo: {{ Carbon\Carbon::parse($bill->billing_month)->isoFormat('D MMMM Y') }}</p>
                                             </div>
                                         </div>
                                         <div>
@@ -254,7 +254,7 @@
     </div>
 
     <!-- Riwayat Transaksi -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6 w-[450px] sm:w-full">
         <div class="flex justify-between items-center mb-4">
             <h2 class="text-lg font-semibold text-gray-800">Riwayat Transaksi</h2>
             <i class="fas fa-history text-blue-500 text-xl"></i>
@@ -265,42 +265,69 @@
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Periode</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Metode</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
-                            @foreach($transactions as $transaction)
+                            @foreach($transactions as $index => $transaction)
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
-                                        {{ $transaction->paid_at->format('d M Y H:i') }}
+                                        {{ $index + 1 + ($transactions->currentPage() - 1) * $transactions->perPage() }}
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
-                                        {{ $transaction->monthlyBill->billing_month->format('F Y') }}
+                                        {{ Carbon\Carbon::parse($transaction->paid_at)->isoFormat('D MMM Y HH:mm') }}
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                                        {{ Carbon\Carbon::parse($transaction->monthlyBill->billing_month)->isoFormat('MMMM Y') }}
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                                        @if($transaction->order_id)
+                                            <span class="text-xs bg-blue-50 px-2 py-1 rounded border border-blue-100">{{ $transaction->order_id }}</span>
+                                        @else
+                                            <span class="text-xs text-gray-400">-</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm">
+                                        @if($transaction->payment_method)
+                                            <span class="bg-indigo-50 text-indigo-700 text-xs px-2 py-1 rounded-md border border-indigo-100">
+                                                {{ ucfirst($transaction->payment_method) }}
+                                            </span>
+                                        @else
+                                            <span class="bg-gray-50 text-gray-500 text-xs px-2 py-1 rounded-md border border-gray-100">
+                                                Manual
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-800">
                                         Rp {{ number_format($transaction->amount, 0, ',', '.') }}
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm">
                                         <span class="px-2 py-1 text-xs rounded-full
-                                            @if($transaction->status == 'disetujui') bg-green-100 text-green-800
-                                            @elseif($transaction->status == 'ditolak') bg-red-100 text-red-800
-                                            @else bg-yellow-100 text-yellow-800 @endif">
+                                            @if($transaction->status == 'disetujui') bg-green-100 text-green-800 border border-green-200
+                                            @elseif($transaction->status == 'ditolak') bg-red-100 text-red-800 border border-red-200
+                                            @else bg-yellow-100 text-yellow-800 border border-yellow-200 @endif">
                                             {{ ucfirst($transaction->status) }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap text-sm">
-                                        <button class="text-blue-500 hover:text-blue-700 view-detail"
+                                        <button class="text-blue-500 hover:text-blue-700 view-detail bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded transition-colors"
                                                 data-id="{{ $transaction->id }}"
-                                                data-date="{{ $transaction->paid_at->format('d M Y H:i') }}"
+                                                data-date="{{ Carbon\Carbon::parse($transaction->paid_at)->isoFormat('D MMM Y HH:mm') }}"
                                                 data-amount="{{ number_format($transaction->amount, 0, ',', '.') }}"
                                                 data-status="{{ $transaction->status }}"
                                                 data-proof="{{ $transaction->payment_proof }}"
-                                                data-notes="{{ $transaction->notes ?? 'Tidak ada catatan' }}">
-                                            <i class="fas fa-eye"></i> Detail
+                                                data-notes="{{ $transaction->notes ?? 'Tidak ada catatan' }}"
+                                                data-order-id="{{ $transaction->order_id ?? '-' }}"
+                                                data-method="{{ $transaction->payment_method ?? 'Manual' }}"
+                                                data-period="{{ Carbon\Carbon::parse($transaction->monthlyBill->billing_month)->isoFormat('MMMM Y') }}">
+                                            <i class="fas fa-eye mr-1"></i> Detail
                                         </button>
                                     </td>
                                 </tr>
@@ -308,9 +335,9 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination -->
+                <!-- Pagination dengan styling yang lebih baik -->
                 @if($transactions->hasPages())
-                    <div class="px-4 py-3 border-t border-gray-200 sm:px-6">
+                    <div class="px-4 py-3 border-t border-gray-200 sm:px-6 mt-4">
                         {{ $transactions->links() }}
                     </div>
                 @endif
@@ -326,45 +353,59 @@
     </div>
 </div>
 
-<!-- Modal Detail Transaksi -->
+<!-- Modal Detail Transaksi yang Sudah Diperbaiki -->
 <div id="transactionModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
-    <div class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4">
-        <div class="p-5 border-b">
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="p-3 border-b bg-blue-50">
             <div class="flex justify-between items-center">
-                <h3 class="text-lg font-bold text-gray-800">Detail Transaksi</h3>
+                <h3 class="text-base font-bold text-gray-800">Detail Transaksi</h3>
                 <button id="closeModal" class="text-gray-400 hover:text-gray-600">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
         </div>
-        <div class="p-5">
-            <div class="space-y-4">
+        <div class="p-4">
+            <div class="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                    <p class="text-sm text-gray-500">Tanggal Pembayaran</p>
-                    <p id="modalDate" class="font-medium"></p>
+                    <p class="text-xs text-gray-500">ID Transaksi</p>
+                    <p id="modalOrderId" class="font-medium bg-blue-50 p-1.5 rounded text-blue-700 text-xs"></p>
                 </div>
                 <div>
-                    <p class="text-sm text-gray-500">Jumlah</p>
-                    <p id="modalAmount" class="font-medium text-green-600"></p>
+                    <p class="text-xs text-gray-500">Metode Pembayaran</p>
+                    <p id="modalMethod" class="font-medium bg-indigo-50 p-1.5 rounded text-indigo-700 text-xs"></p>
                 </div>
                 <div>
-                    <p class="text-sm text-gray-500">Status</p>
-                    <p id="modalStatus" class="font-medium"></p>
+                    <p class="text-xs text-gray-500">Tanggal Pembayaran</p>
+                    <p id="modalDate" class="font-medium p-1.5 bg-gray-50 rounded text-xs"></p>
                 </div>
                 <div>
-                    <p class="text-sm text-gray-500">Catatan</p>
-                    <p id="modalNotes" class="text-sm bg-gray-50 p-2 rounded"></p>
+                    <p class="text-xs text-gray-500">Periode Tagihan</p>
+                    <p id="modalPeriod" class="font-medium p-1.5 bg-gray-50 rounded text-xs"></p>
                 </div>
                 <div>
-                    <p class="text-sm text-gray-500">Bukti Pembayaran</p>
-                    <div class="mt-2 border rounded-lg overflow-hidden">
-                        <img id="modalProof" src="" alt="Bukti Pembayaran" class="w-full">
-                    </div>
+                    <p class="text-xs text-gray-500">Jumlah</p>
+                    <p id="modalAmount" class="font-medium text-green-700 p-1.5 bg-green-50 rounded text-xs"></p>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500">Status</p>
+                    <p id="modalStatus" class="font-medium p-1.5 rounded text-xs"></p>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <p class="text-xs text-gray-500">Catatan</p>
+                <p id="modalNotes" class="text-xs bg-gray-50 p-1.5 rounded border border-gray-100"></p>
+            </div>
+
+            <div class="mt-3">
+                <p class="text-xs text-gray-500 mb-1">Bukti Pembayaran</p>
+                <div class="border rounded-lg overflow-hidden shadow-sm">
+                    <img id="modalProof" src="" alt="Bukti Pembayaran" class="w-full">
                 </div>
             </div>
         </div>
-        <div class="px-5 py-3 border-t flex justify-end">
-            <button id="closeModalBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-md text-sm">
+        <div class="px-4 py-2 border-t bg-gray-50 flex justify-end">
+            <button id="closeModalBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1.5 rounded text-xs transition-colors">
                 Tutup
             </button>
         </div>

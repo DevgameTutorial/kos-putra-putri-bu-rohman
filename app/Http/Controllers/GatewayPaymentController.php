@@ -270,10 +270,87 @@ class GatewayPaymentController extends Controller
 
         // Update billing
         $billing->paid_amount += $transaction->amount;
+        $wasNotPaid = $billing->status != 'lunas';
+
         if ($billing->paid_amount >= $billing->total_amount) {
             $billing->status = 'lunas';
+            $billing->save();
+
+            // Jika sebelumnya belum lunas dan sekarang menjadi lunas, buat tagihan untuk bulan berikutnya
+            if ($wasNotPaid) {
+                $this->createNextMonthBilling($roomResident, $billing);
+            }
+        } else {
+            $billing->save();
         }
-        $billing->save();
+    }
+
+    /**
+     * Membuat tagihan untuk bulan berikutnya secara otomatis
+     *
+     * @param RoomResident $roomResident
+     * @param ResidentMonthlyBill $currentBill
+     * @return void
+     */
+    private function createNextMonthBilling($roomResident, $currentBill)
+    {
+        // Cek apakah penghuni masih aktif
+        if ($roomResident->status != 'aktif') {
+            \Log::info('Tidak membuat tagihan baru karena status penghuni tidak aktif', [
+                'resident_id' => $roomResident->id,
+                'status' => $roomResident->status
+            ]);
+            return;
+        }
+
+        // Cek apakah sudah melewati tanggal move_out_date (jika ada)
+        if ($roomResident->move_out_date && Carbon::now()->greaterThan($roomResident->move_out_date)) {
+            \Log::info('Tidak membuat tagihan baru karena sudah melewati tanggal keluar', [
+                'resident_id' => $roomResident->id,
+                'move_out_date' => $roomResident->move_out_date
+            ]);
+            return;
+        }
+
+        // Hitung bulan berikutnya dari tagihan saat ini
+        $nextMonth = Carbon::parse($currentBill->billing_month)->addMonth();
+
+        // Cek apakah tagihan untuk bulan berikutnya sudah ada
+        $existingBill = ResidentMonthlyBill::where('room_resident_id', $roomResident->id)
+            ->whereYear('billing_month', $nextMonth->year)
+            ->whereMonth('billing_month', $nextMonth->month)
+            ->first();
+
+        if ($existingBill) {
+            \Log::info('Tagihan untuk bulan berikutnya sudah ada', [
+                'resident_id' => $roomResident->id,
+                'next_month' => $nextMonth->format('Y-m')
+            ]);
+            return;
+        }
+
+        // Buat tagihan baru untuk bulan berikutnya
+        try {
+            $newBill = new ResidentMonthlyBill();
+            $newBill->room_resident_id = $roomResident->id;
+            $newBill->billing_month = $nextMonth;
+            $newBill->total_amount = $roomResident->monthly_price;
+            $newBill->paid_amount = 0;
+            $newBill->status = 'belum lunas';
+            $newBill->save();
+
+            \Log::info('Berhasil membuat tagihan baru untuk bulan berikutnya', [
+                'resident_id' => $roomResident->id,
+                'next_month' => $nextMonth->format('Y-m'),
+                'bill_id' => $newBill->id
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Gagal membuat tagihan baru untuk bulan berikutnya', [
+                'resident_id' => $roomResident->id,
+                'next_month' => $nextMonth->format('Y-m'),
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 
     /**
@@ -562,11 +639,19 @@ class GatewayPaymentController extends Controller
             $billing->paid_amount += $transaction->amount;
 
             // Update status tagihan jika sudah lunas
+            $wasNotPaid = $billing->status != 'lunas';
+
             if ($billing->paid_amount >= $billing->total_amount) {
                 $billing->status = 'lunas';
-            }
+                $billing->save();
 
-            $billing->save();
+                // Jika sebelumnya belum lunas dan sekarang menjadi lunas, buat tagihan untuk bulan berikutnya
+                if ($wasNotPaid) {
+                    $this->createNextMonthBilling($roomResident, $billing);
+                }
+            } else {
+                $billing->save();
+            }
 
             // Redirect kembali ke halaman pembayaran dengan status sukses
             return redirect()->route('gateway.payment.show', ['billingId' => $billing->id])
@@ -628,10 +713,19 @@ class GatewayPaymentController extends Controller
 
                 // Update billing
                 $billing->paid_amount += $transaction->amount;
+                $wasNotPaid = $billing->status != 'lunas';
+
                 if ($billing->paid_amount >= $billing->total_amount) {
                     $billing->status = 'lunas';
+                    $billing->save();
+
+                    // Jika sebelumnya belum lunas dan sekarang menjadi lunas, buat tagihan untuk bulan berikutnya
+                    if ($wasNotPaid) {
+                        $this->createNextMonthBilling($roomResident, $billing);
+                    }
+                } else {
+                    $billing->save();
                 }
-                $billing->save();
             }
 
             $transaction->save();
@@ -678,10 +772,19 @@ class GatewayPaymentController extends Controller
 
                 // Update billing
                 $billing->paid_amount += $transaction->amount;
+                $wasNotPaid = $billing->status != 'lunas';
+
                 if ($billing->paid_amount >= $billing->total_amount) {
                     $billing->status = 'lunas';
+                    $billing->save();
+
+                    // Jika sebelumnya belum lunas dan sekarang menjadi lunas, buat tagihan untuk bulan berikutnya
+                    if ($wasNotPaid) {
+                        $this->createNextMonthBilling($roomResident, $billing);
+                    }
+                } else {
+                    $billing->save();
                 }
-                $billing->save();
 
                 return response()->json(['status' => 'success']);
             }

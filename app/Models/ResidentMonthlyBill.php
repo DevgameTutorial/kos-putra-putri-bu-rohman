@@ -41,4 +41,12 @@ class ResidentMonthlyBill extends Model
     {
         return $this->belongsTo(RoomResident::class);
     }
+
+    /**
+     * Relasi dengan model ResidentPaymentTransaction
+     */
+    public function paymentTransactions()
+    {
+        return $this->hasMany(ResidentPaymentTransaction::class, 'monthly_bill_id');
+    }
 }

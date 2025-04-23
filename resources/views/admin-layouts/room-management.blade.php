@@ -51,7 +51,7 @@
 
         <!-- Daftar Kamar - Grid Card Layout -->
         <div class="bg-white rounded-lg shadow-md p-4">
-            <div id="roomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div id="roomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @forelse($rooms as $room)
                     <div class="room-card bg-gray-900 border border-gray-800 rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300">
                         <!-- Header Card dengan Status -->

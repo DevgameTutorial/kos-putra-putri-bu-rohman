@@ -136,6 +136,7 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::post('/billing/create', [BillingControlController::class, 'createBill'])->name('admin.billing.create');
     Route::put('/billing/{billId}/update', [BillingControlController::class, 'updateBill'])->name('admin.billing.update');
     Route::delete('/billing/{billId}/delete', [BillingControlController::class, 'deleteBill'])->name('admin.billing.delete');
+    Route::get('/billing/{billId}/transaction-info', [BillingControlController::class, 'getTransactionInfo'])->name('admin.billing.transaction-info');
 
     // Route untuk melihat profil pengguna lain
     Route::get('/user/profile/{userId}', [ProfileController::class, 'viewUserProfile'])->name('admin.user.profile');

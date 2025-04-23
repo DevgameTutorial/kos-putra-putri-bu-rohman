@@ -133,6 +133,13 @@ a.room-action-btn:hover {
     }
 }
 
+/* Responsif untuk desktop besar */
+@media (min-width: 1280px) {
+    #roomGrid {
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+}
+
 /* Styling fasilitas tags */
 .inline-block {
     transition: transform 0.2s ease;

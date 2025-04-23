@@ -191,7 +191,7 @@
             <div class="mt-6">
                 <div class="flex justify-between items-center mb-3">
                     <h3 class="font-medium text-gray-800">Riwayat Pembayaran</h3>
-                    <a href="#" class="text-blue-500 text-sm hover:underline">Lihat Semua</a>
+                    <a href="{{ route('resident.billing-overview') }}" class="text-blue-500 text-sm hover:underline">Lihat Semua</a>
                 </div>
                 @if(isset($paymentHistory) && count($paymentHistory) > 0)
                     <div class="overflow-x-auto bg-white border border-gray-200 rounded-lg shadow-sm">

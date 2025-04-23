@@ -14,6 +14,9 @@ class BillingOverviewController extends Controller
 {
     public function index()
     {
+        // Mengatur locale ke Bahasa Indonesia
+        Carbon::setLocale('id');
+
         // Mendapatkan data penghuni berdasarkan user yang login
         $roomInfo = RoomResident::with('room')
             ->where('user_id', Auth::id())
@@ -38,7 +41,7 @@ class BillingOverviewController extends Controller
         // Mendapatkan semua tagihan yang belum lunas
         $unpaidBills = ResidentMonthlyBill::where('room_resident_id', $roomInfo->id)
             ->where('status', 'belum lunas')
-            ->orderBy('billing_month', 'desc')
+            ->orderBy('billing_month', 'asc')
             ->get();
 
         // Mendapatkan riwayat transaksi

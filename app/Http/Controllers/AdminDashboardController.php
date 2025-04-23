@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\RoomManagement;
+use App\Models\ResidentPaymentTransaction;
+use App\Models\User;
+use Carbon\Carbon;
 
 class AdminDashboardController extends Controller
 {
@@ -22,15 +25,52 @@ class AdminDashboardController extends Controller
         $kamarTerisi = RoomManagement::where('status', 'terisi')->count();
         $kamarKosong = RoomManagement::whereIn('status', ['tersedia', 'perbaikan'])->count();
 
-        // Data dummy untuk tampilan awal
+        // Mengambil total penghuni aktif
+        $penghuniAktif = User::where('grant_access', 'penghuni kos')->where('status', 'aktif')->count();
+
+        // Mengambil total tagihan belum lunas
+        $tagihanBelumLunas = ResidentPaymentTransaction::where('status', 'menunggu')->count();
+
+        // Mengambil total booking menunggu
+        $bookingMenunggu = 0; // Ini perlu disesuaikan dengan model booking yang ada
+
+        // Mengambil data transaksi pembayaran terakhir
+        $pembayaranTerakhir = ResidentPaymentTransaction::with(['monthlyBill.roomResident.user', 'monthlyBill.roomResident.room'])
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($transaksi) {
+                $kamar = '';
+                $nama = '';
+                $residentId = null;
+
+                if ($transaksi->monthlyBill && $transaksi->monthlyBill->roomResident) {
+                    $residentId = $transaksi->monthlyBill->roomResident->id;
+
+                    if ($transaksi->monthlyBill->roomResident->user) {
+                        $nama = $transaksi->monthlyBill->roomResident->user->fullname;
+                    }
+
+                    if ($transaksi->monthlyBill->roomResident->room) {
+                        $kamar = $transaksi->monthlyBill->roomResident->room->room_number;
+                    }
+                }
+
+                return (object) [
+                    'id' => $transaksi->id,
+                    'nama' => $nama,
+                    'kamar' => $kamar,
+                    'jumlah' => $transaksi->amount,
+                    'tanggal' => Carbon::parse($transaksi->paid_at)->format('d M Y'),
+                    'status' => ucfirst($transaksi->status),
+                    'resident_id' => $residentId
+                ];
+            });
+
+        // Data dummy untuk tampilan awal lainnya
         $bookingTerbaru = [
             (object) ['nama' => 'Ahmad Fadli', 'kamar' => '101', 'tanggal' => '2023-05-01', 'status' => 'Menunggu'],
             (object) ['nama' => 'Siti Nurhaliza', 'kamar' => '203', 'tanggal' => '2023-04-30', 'status' => 'Disetujui'],
-        ];
-
-        $pembayaranTerakhir = [
-            (object) ['nama' => 'Budi Santoso', 'kamar' => '102', 'jumlah' => 750000, 'status' => 'Berhasil'],
-            (object) ['nama' => 'Dian Sastro', 'kamar' => '204', 'jumlah' => 800000, 'status' => 'Menunggu'],
         ];
 
         $keluhanTerbaru = [
@@ -47,6 +87,9 @@ class AdminDashboardController extends Controller
             'totalKamar',
             'kamarTerisi',
             'kamarKosong',
+            'penghuniAktif',
+            'tagihanBelumLunas',
+            'bookingMenunggu',
             'bookingTerbaru',
             'pembayaranTerakhir',
             'keluhanTerbaru',

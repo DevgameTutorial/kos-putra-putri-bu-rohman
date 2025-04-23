@@ -18,21 +18,6 @@
             </div>
         @endif
 
-        <!-- Tabs -->
-        <div class="mb-4 sm:mb-5 border-b border-gray-200 overflow-x-auto overflow-y-hidden">
-            <ul class="flex -mb-px text-sm font-medium text-center">
-                <li class="mr-2">
-                    <a href="#" data-filter="all" class="inline-block p-2 sm:p-4 border-b-2 border-blue-600 rounded-t-lg active text-blue-600">Semua Penghuni</a>
-                </li>
-                <li class="mr-2">
-                    <a href="#" data-filter="belum lunas" class="inline-block p-2 sm:p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Belum Lunas</a>
-                </li>
-                <li class="mr-2">
-                    <a href="#" data-filter="lunas" class="inline-block p-2 sm:p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Lunas</a>
-                </li>
-            </ul>
-        </div>
-
         <!-- Filter dan Pencarian -->
         <div class="flex flex-col md:flex-row justify-between mb-4 sm:mb-5 gap-3">
             <div class="mb-3 md:mb-0">
@@ -42,6 +27,14 @@
                     <option value="putra">Kamar Putra</option>
                     <option value="putri">Kamar Putri</option>
                     <option value="putra atau putri">Kamar Putra atau Putri</option>
+                </select>
+            </div>
+            <div class="mb-3 md:mb-0">
+                <label for="status-filter" class="sr-only">Filter Status</label>
+                <select id="status-filter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 w-full md:w-auto">
+                    <option value="">Semua Status</option>
+                    <option value="ada-tagihan">Ada Tagihan</option>
+                    <option value="tidak-ada-tagihan">Tidak Ada Tagihan</option>
                 </select>
             </div>
             <div class="relative w-full md:w-auto md:min-w-[250px]">
@@ -61,8 +54,8 @@
                         <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-[140px]">No. Kamar</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Tanggal Masuk</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Biaya Bulanan</th>
-                        <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Biaya Masuk</th>
-                        <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Status Tagihan</th>
+                        <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Total Biaya Masuk</th>
+                        <th scope="col" class="px-4 sm:px-6 py-3 w-[120px] sm:w-auto">Total Sisa Tagihan</th>
                         <th scope="col" class="px-4 sm:px-6 py-3 w-[100px] sm:w-auto">Tindakan</th>
                     </tr>
                 </thead>
@@ -84,21 +77,17 @@
                             </td>
                             <td class="px-4 sm:px-6 py-3 whitespace-nowrap">
                                 @php
-                                    $latestBill = $resident->monthlyBills->first();
-                                    $paidAmount = $latestBill ? $latestBill->paid_amount : 0;
+                                    $totalPaidAmount = $resident->monthlyBills->sum('paid_amount');
                                 @endphp
-                                Rp {{ number_format($paidAmount, 0, ',', '.') }}
+                                Rp {{ number_format($totalPaidAmount, 0, ',', '.') }}
                             </td>
                             <td class="px-4 sm:px-6 py-3 whitespace-nowrap">
-                                @if($latestBill)
-                                    @if($latestBill->status == 'lunas')
-                                        <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs" data-status="lunas">Lunas</span>
-                                    @else
-                                        <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs" data-status="belum lunas">Belum Lunas</span>
-                                    @endif
-                                @else
-                                    <span class="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs" data-status="">Belum Ada</span>
-                                @endif
+                                @php
+                                    $totalAmount = $resident->monthlyBills->sum('total_amount');
+                                    $totalPaid = $resident->monthlyBills->sum('paid_amount');
+                                    $remainingAmount = $totalAmount - $totalPaid;
+                                @endphp
+                                Rp {{ number_format($remainingAmount, 0, ',', '.') }}
                             </td>
                             <td class="px-4 sm:px-6 py-3 whitespace-nowrap">
                                 <a href="{{ route('admin.billing.manage', $resident->id) }}" class="text-blue-600 hover:text-blue-900 mr-2">
@@ -121,29 +110,32 @@
         document.addEventListener('DOMContentLoaded', function() {
             const search = document.getElementById('search');
             const roomFilter = document.getElementById('room-filter');
+            const statusFilter = document.getElementById('status-filter');
             const rows = document.querySelectorAll('tbody tr');
-            const tabs = document.querySelectorAll('[data-filter]');
 
             // Fungsi pencarian dan filter
             function filterTable() {
                 const searchTerm = search.value.toLowerCase();
                 const roomFilterValue = roomFilter.value.toLowerCase();
-
-                // Dapatkan nilai filter dari tab aktif
-                const activeTab = document.querySelector('.border-blue-600.active');
-                const tabFilterValue = activeTab ? activeTab.getAttribute('data-filter') : 'all';
+                const statusFilterValue = statusFilter.value.toLowerCase();
 
                 rows.forEach(row => {
                     const name = row.querySelector('td:first-child').textContent.toLowerCase();
                     const roomType = row.querySelector('td:nth-child(2)').getAttribute('data-type') || '';
-                    const statusElement = row.querySelector('td:nth-child(6) span');
-                    const status = statusElement ? statusElement.getAttribute('data-status') || '' : '';
+                    const remainingAmount = row.querySelector('td:nth-child(6)').textContent.trim();
+                    const hasRemainingAmount = !remainingAmount.includes('Rp 0');
+
+                    let matchesStatusFilter = true;
+                    if (statusFilterValue === 'ada-tagihan') {
+                        matchesStatusFilter = hasRemainingAmount;
+                    } else if (statusFilterValue === 'tidak-ada-tagihan') {
+                        matchesStatusFilter = !hasRemainingAmount;
+                    }
 
                     const matchesSearch = name.includes(searchTerm);
                     const matchesRoomFilter = roomFilterValue === '' || roomType === roomFilterValue;
-                    const matchesTabFilter = tabFilterValue === 'all' || status === tabFilterValue;
 
-                    if (matchesSearch && matchesRoomFilter && matchesTabFilter) {
+                    if (matchesSearch && matchesRoomFilter && matchesStatusFilter) {
                         row.style.display = '';
                     } else {
                         row.style.display = 'none';
@@ -157,25 +149,8 @@
             // Event listener untuk filter kamar
             roomFilter.addEventListener('change', filterTable);
 
-            // Event listener untuk tabs
-            tabs.forEach(tab => {
-                tab.addEventListener('click', function(e) {
-                    e.preventDefault();
-
-                    // Hapus kelas aktif dari semua tab
-                    tabs.forEach(t => {
-                        t.classList.remove('border-blue-600', 'text-blue-600', 'active');
-                        t.classList.add('border-transparent', 'hover:text-gray-600', 'hover:border-gray-300');
-                    });
-
-                    // Tambahkan kelas aktif ke tab yang diklik
-                    this.classList.remove('border-transparent', 'hover:text-gray-600', 'hover:border-gray-300');
-                    this.classList.add('border-blue-600', 'text-blue-600', 'active');
-
-                    // Filter tabel
-                    filterTable();
-                });
-            });
+            // Event listener untuk filter status
+            statusFilter.addEventListener('change', filterTable);
 
             // Inisialisasi filter
             filterTable();

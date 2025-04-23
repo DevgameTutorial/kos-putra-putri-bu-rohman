@@ -15,21 +15,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 const status = this.dataset.status;
                 const proof = this.dataset.proof;
                 const notes = this.dataset.notes;
+                const orderId = this.dataset.orderId;
+                const method = this.dataset.method;
+                const period = this.dataset.period;
 
                 // Populate modal with data
                 document.getElementById('modalDate').textContent = date;
                 document.getElementById('modalAmount').textContent = 'Rp ' + amount;
+                document.getElementById('modalOrderId').textContent = orderId || '-';
+                document.getElementById('modalMethod').textContent = method || 'Manual';
+                document.getElementById('modalPeriod').textContent = period;
 
                 // Set status with appropriate styling
                 const statusElement = document.getElementById('modalStatus');
                 statusElement.textContent = status.charAt(0).toUpperCase() + status.slice(1);
 
                 if (status === 'disetujui') {
-                    statusElement.className = 'font-medium text-green-600';
+                    statusElement.className = 'font-medium text-green-700 bg-green-50 p-1.5 rounded text-xs border border-green-200';
                 } else if (status === 'ditolak') {
-                    statusElement.className = 'font-medium text-red-600';
+                    statusElement.className = 'font-medium text-red-700 bg-red-50 p-1.5 rounded text-xs border border-red-200';
                 } else {
-                    statusElement.className = 'font-medium text-yellow-600';
+                    statusElement.className = 'font-medium text-yellow-700 bg-yellow-50 p-1.5 rounded text-xs border border-yellow-200';
                 }
 
                 document.getElementById('modalNotes').textContent = notes;

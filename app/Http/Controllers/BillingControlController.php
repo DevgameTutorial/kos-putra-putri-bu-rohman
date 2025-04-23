@@ -104,4 +104,26 @@ class BillingControlController extends Controller
 
         return redirect()->back()->with('success', 'Tagihan berhasil dihapus!');
     }
+
+    /**
+     * Mendapatkan informasi transaksi pembayaran
+     */
+    public function getTransactionInfo($billId)
+    {
+        $bill = ResidentMonthlyBill::findOrFail($billId);
+
+        // Cari transaksi pembayaran terkait
+        $transaction = $bill->paymentTransactions()
+            ->where('status', 'disetujui')
+            ->orderBy('paid_at', 'desc')
+            ->first();
+
+        return response()->json([
+            'transaction' => $transaction ? [
+                'order_id' => $transaction->order_id,
+                'payment_method' => $transaction->payment_method,
+                'paid_at' => $transaction->paid_at ? $transaction->paid_at->format('d M Y H:i') : null,
+            ] : null
+        ]);
+    }
 }

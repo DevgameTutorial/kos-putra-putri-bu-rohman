@@ -114,8 +114,8 @@
                                     @endif
                                 </td>
                                 <td class="px-4 sm:px-6 py-2 sm:py-4 whitespace-nowrap">
-                                    <button type="button" onclick="openEditModal({{ $bill->id }}, {{ $bill->total_amount }}, {{ $bill->paid_amount }})" class="text-blue-600 hover:text-blue-900 mr-2">
-                                        <i class="fas fa-edit"></i> Edit
+                                    <button type="button" onclick="openDetailModal({{ $bill->id }}, {{ $bill->total_amount }}, {{ $bill->paid_amount }}, '{{ $bill->status }}')" class="text-blue-600 hover:text-blue-900 mr-2">
+                                        <i class="fas fa-info-circle"></i> Detail
                                     </button>
                                     <button type="button" onclick="confirmDelete({{ $bill->id }})" class="text-red-600 hover:text-red-900">
                                         <i class="fas fa-trash"></i> Hapus
@@ -133,37 +133,72 @@
         </div>
     </div>
 
-    <!-- Modal Edit Tagihan -->
-    <div id="editModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center z-50">
+    <!-- Modal Detail Tagihan -->
+    <div id="detailModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center z-50">
         <div class="bg-white rounded-lg max-w-md w-full p-4 sm:p-6 mx-3">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-semibold">Edit Tagihan</h3>
-                <button type="button" onclick="closeEditModal()" class="text-gray-500 hover:text-gray-700">
+                <h3 class="text-lg font-semibold">Detail Tagihan</h3>
+                <button type="button" onclick="closeDetailModal()" class="text-gray-500 hover:text-gray-700">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <form id="editForm" action="" method="POST">
-                @csrf
-                @method('PUT')
-                <div class="mb-4">
-                    <label for="edit_total_amount" class="block text-sm font-medium text-gray-700 mb-1">Total Tagihan (Rp)</label>
-                    <input type="number" id="edit_total_amount" name="total_amount" disabled
-                        class="w-full p-2.5 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-100">
+
+            <!-- Informasi Tagihan -->
+            <div class="mb-4 border-b pb-4">
+                <h4 class="text-md font-medium mb-2">Informasi Tagihan</h4>
+                <div class="grid grid-cols-2 gap-2">
+                    <p class="text-sm text-gray-600">Bulan:</p>
+                    <p class="text-sm" id="detail_month"></p>
+
+                    <p class="text-sm text-gray-600">Total Tagihan:</p>
+                    <p class="text-sm" id="detail_total_amount"></p>
+
+                    <p class="text-sm text-gray-600">Sudah Dibayar:</p>
+                    <p class="text-sm" id="detail_paid_amount"></p>
+
+                    <p class="text-sm text-gray-600">Sisa:</p>
+                    <p class="text-sm" id="detail_remaining"></p>
+
+                    <p class="text-sm text-gray-600">Status:</p>
+                    <p class="text-sm" id="detail_status"></p>
                 </div>
-                <div class="mb-4">
-                    <label for="edit_paid_amount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Dibayar (Rp)</label>
-                    <input type="number" id="edit_paid_amount" name="paid_amount" required
-                        class="w-full p-2.5 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <!-- Informasi Transaksi -->
+            <div id="transaction_info">
+                <h4 class="text-md font-medium mb-2">Informasi Transaksi</h4>
+                <div class="grid grid-cols-2 gap-2">
+                    <p class="text-sm text-gray-600">Order ID:</p>
+                    <p class="text-sm" id="detail_order_id">-</p>
+
+                    <p class="text-sm text-gray-600">Metode Pembayaran:</p>
+                    <p class="text-sm" id="detail_payment_method">-</p>
+
+                    <p class="text-sm text-gray-600">Waktu Pembayaran:</p>
+                    <p class="text-sm" id="detail_paid_at">-</p>
                 </div>
-                <div class="flex justify-end">
-                    <button type="button" onclick="closeEditModal()" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded mr-2">
-                        Batal
-                    </button>
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded">
-                        Simpan
-                    </button>
-                </div>
-            </form>
+            </div>
+
+            <!-- Formulir Pembayaran (jika belum lunas) -->
+            <div id="payment_form" class="mt-4 pt-4 border-t">
+                <form id="editForm" action="" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="mb-4">
+                        <label for="edit_paid_amount" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Dibayar (Rp)</label>
+                        <input type="number" id="edit_paid_amount" name="paid_amount" required
+                            class="w-full p-2.5 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="closeDetailModal()" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-4 rounded mr-2">
+                            Tutup
+                        </button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded">
+                            Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -193,18 +228,54 @@
     </div>
 
     <script>
-        // Fungsi untuk modal edit
-        function openEditModal(billId, totalAmount, paidAmount) {
+        // Fungsi untuk modal detail
+        function openDetailModal(billId, totalAmount, paidAmount, status) {
+            // Set action form
             document.getElementById('editForm').action = '{{ url("admin/billing") }}/' + billId + '/update';
-            document.getElementById('edit_total_amount').value = totalAmount;
-            document.getElementById('edit_paid_amount').value = paidAmount;
-            document.getElementById('editModal').classList.remove('hidden');
-            document.getElementById('editModal').classList.add('flex');
+
+            // Set nilai untuk tampilan detail
+            document.getElementById('detail_month').textContent = new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' });
+            document.getElementById('detail_total_amount').textContent = 'Rp ' + totalAmount.toLocaleString('id-ID');
+            document.getElementById('detail_paid_amount').textContent = 'Rp ' + paidAmount.toLocaleString('id-ID');
+            document.getElementById('detail_remaining').textContent = 'Rp ' + Math.max(0, totalAmount - paidAmount).toLocaleString('id-ID');
+
+            // Set status
+            if (status === 'lunas') {
+                document.getElementById('detail_status').innerHTML = '<span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Lunas</span>';
+
+                // Ambil data transaksi jika lunas
+                fetch('{{ url("admin/billing") }}/' + billId + '/transaction-info')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.transaction) {
+                            document.getElementById('detail_order_id').textContent = data.transaction.order_id || '-';
+                            document.getElementById('detail_payment_method').textContent = data.transaction.payment_method || '-';
+                            document.getElementById('detail_paid_at').textContent = data.transaction.paid_at || '-';
+                        }
+                    });
+
+                // Tampilkan info transaksi, sembunyikan form pembayaran
+                document.getElementById('transaction_info').style.display = 'block';
+                document.getElementById('payment_form').style.display = 'none';
+            } else {
+                document.getElementById('detail_status').innerHTML = '<span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs">Belum Lunas</span>';
+
+                // Sembunyikan info transaksi, tampilkan form pembayaran
+                document.getElementById('transaction_info').style.display = 'none';
+                document.getElementById('payment_form').style.display = 'block';
+
+                // Set nilai input pembayaran
+                document.getElementById('edit_paid_amount').value = paidAmount;
+            }
+
+            // Tampilkan modal
+            document.getElementById('detailModal').classList.remove('hidden');
+            document.getElementById('detailModal').classList.add('flex');
         }
 
-        function closeEditModal() {
-            document.getElementById('editModal').classList.remove('flex');
-            document.getElementById('editModal').classList.add('hidden');
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('flex');
+            document.getElementById('detailModal').classList.add('hidden');
         }
 
         // Fungsi untuk modal konfirmasi hapus

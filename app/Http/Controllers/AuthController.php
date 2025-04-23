@@ -7,6 +7,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Carbon\Carbon;
+use App\Models\RoomResident;
+use App\Models\ResidentMonthlyBill;
 
 class AuthController extends Controller
 {
@@ -106,6 +109,11 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
+            // Jika pengguna adalah penghuni kos, cek dan buat tagihan bulanan jika perlu
+            if (Auth::user()->grant_access === 'penghuni kos') {
+                $this->checkAndCreateMonthlyBills(Auth::user());
+            }
+
             // Periksa jenis akses pengguna
             if (Auth::user()->grant_access === 'admin' || Auth::user()->grant_access === 'super admin') {
                 return redirect()->route('admin.dashboard')->with('success', 'Berhasil masuk!');
@@ -120,6 +128,67 @@ class AuthController extends Controller
         return back()
             ->withInput($request->except('password'))
             ->with('error', 'Email atau password yang Anda masukkan salah.');
+    }
+
+    /**
+     * Memeriksa dan membuat tagihan bulanan yang belum ada untuk penghuni kos
+     *
+     * @param \App\Models\User $user
+     * @return void
+     */
+    private function checkAndCreateMonthlyBills($user)
+    {
+        // Cek apakah pengguna memiliki kamar yang sedang ditempati
+        $roomResident = RoomResident::where('user_id', $user->id)
+            ->where('status', 'aktif')
+            ->first();
+
+        if (!$roomResident) {
+            return; // Pengguna tidak memiliki kamar aktif
+        }
+
+        // Ambil tanggal mulai huni
+        $moveInDate = Carbon::parse($roomResident->move_in_date);
+
+        // Ambil tagihan bulanan terakhir
+        $lastBill = ResidentMonthlyBill::where('room_resident_id', $roomResident->id)
+            ->orderBy('billing_month', 'desc')
+            ->first();
+
+        // Tentukan tanggal awal untuk pembuatan tagihan
+        $startDate = $lastBill ? Carbon::parse($lastBill->billing_month)->addMonth() : $moveInDate;
+
+        // Tentukan tanggal akhir (bulan saat ini)
+        $endDate = Carbon::now()->startOfMonth();
+
+        // Jika tanggal awal lebih besar dari tanggal akhir, tidak perlu membuat tagihan baru
+        if ($startDate > $endDate) {
+            return;
+        }
+
+        // Loop dari tanggal awal hingga tanggal akhir, dengan interval bulanan
+        $currentDate = $startDate->copy();
+        while ($currentDate <= $endDate) {
+            // Cek apakah tagihan untuk bulan ini sudah ada
+            $existingBill = ResidentMonthlyBill::where('room_resident_id', $roomResident->id)
+                ->whereYear('billing_month', $currentDate->year)
+                ->whereMonth('billing_month', $currentDate->month)
+                ->first();
+
+            // Jika belum ada, buat tagihan baru
+            if (!$existingBill) {
+                ResidentMonthlyBill::create([
+                    'room_resident_id' => $roomResident->id,
+                    'billing_month' => $currentDate->format('Y-m-d'),
+                    'total_amount' => $roomResident->monthly_price,
+                    'paid_amount' => 0,
+                    'status' => 'belum lunas'
+                ]);
+            }
+
+            // Pindah ke bulan berikutnya
+            $currentDate->addMonth();
+        }
     }
 
     public function logout(Request $request)
