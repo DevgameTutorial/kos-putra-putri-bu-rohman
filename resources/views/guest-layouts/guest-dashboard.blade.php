@@ -8,12 +8,12 @@
     <div class="bg-gradient-to-r from-blue-500 to-blue-700 rounded-lg shadow-md p-6 mb-6 text-white">
         <h1 class="text-2xl font-bold mb-2">Selamat Datang di Kos Putra Putri Bu Rohman</h1>
         <p class="mb-4">Temukan kamar kos impian Anda dengan fasilitas terbaik dan lokasi strategis.</p>
-        <a href="#" class="bg-white text-blue-700 hover:bg-blue-100 px-4 py-2 rounded-lg font-medium inline-block">Cari Kamar Sekarang</a>
+        <a href="{{ route('anyone.room-listing') }}" class="bg-white text-blue-700 hover:bg-blue-100 px-4 py-2 rounded-lg font-medium inline-block">Cari Kamar Sekarang</a>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <!-- Status Pengajuan Kamar -->
-        <div class="bg-white rounded-lg shadow-md p-6">
+        <div class="bg-white rounded-lg shadow-md p-6 col-span-1 md:col-span-2">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-semibold text-gray-800">Status Pengajuan Kamar</h2>
                 <i class="fas fa-home text-blue-500 text-xl"></i>
@@ -63,22 +63,6 @@
                         </div>
                     </div>
                 @endif
-            </div>
-        </div>
-
-        <!-- Pembayaran -->
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-lg font-semibold text-gray-800">Pembayaran Terakhir</h2>
-                <i class="fas fa-file-invoice text-blue-500 text-xl"></i>
-            </div>
-            <div class="border-t pt-4">
-                <div class="flex items-center justify-center h-40 bg-gray-50 rounded-lg">
-                    <div class="text-center">
-                        <i class="fas fa-receipt text-gray-400 text-4xl mb-3"></i>
-                        <p class="text-gray-500">Belum ada riwayat pembayaran</p>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

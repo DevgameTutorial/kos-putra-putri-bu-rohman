@@ -3,7 +3,7 @@
 @section('container')
 <link rel="stylesheet" href="{{ asset('css/resident-aproval.css') }}">
 
-<div class="px-4 w-full min-w-[320px] max-w-[450px] sm:max-w-[640px] md:max-w-[768px] lg:max-w-[1024px] xl:max-w-[1200px] 2xl:max-w-[1400px] mx-auto transition-all duration-300">
+<div class="px-4 w-[450px] sm:w-[600px] md:w-[800px] lg:w-[1000px] mx-auto transition-all duration-300">
     <h1 class="mt-4 text-2xl font-bold">Persetujuan Penghuni Kos</h1>
 
     <!-- Statistik Pengajuan -->

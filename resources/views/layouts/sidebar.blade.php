@@ -183,12 +183,6 @@
                             </li>
                             <li>
                                 <a href="#" class="flex items-center p-3 rounded-lg hover:bg-blue-600 transition-colors">
-                                    <i class="fas fa-file-invoice mr-3 w-5 text-center"></i>
-                                    <span>Pembayaran</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="flex items-center p-3 rounded-lg hover:bg-blue-600 transition-colors">
                                     <i class="fas fa-bell mr-3 w-5 text-center"></i>
                                     <span>Notifikasi</span>
                                 </a>
